@@ -1,5 +1,7 @@
+
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import styles from "./login.module.css";
 
@@ -40,6 +42,62 @@ function EyeIcon({ visible }) {
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    setIsSubmitting(true);
+    setAuthError("");
+
+    try {
+      const formData = new FormData(event.currentTarget);
+
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.get("email"),
+          password: formData.get("password"),
+        }),
+      });
+
+      const result = await response.json();
+
+      console.log("LOGIN RESPONSE:", result);
+
+      if (!response.ok) {
+        throw new Error(result.error || "Sign in failed.");
+      }
+
+      // Use the redirect path returned by the login API.
+      const destination = result.redirectTo;
+
+      if (
+        typeof destination !== "string" ||
+        !destination.startsWith("/") ||
+        destination.startsWith("//")
+      ) {
+        throw new Error("Invalid dashboard redirect. Please contact support.");
+      }
+
+      console.log("REDIRECTING TO:", destination);
+
+      window.location.assign(destination);
+
+    } catch (error) {
+      console.error("LOGIN ERROR:", error);
+
+      setAuthError(
+        error.message || "Sign in is temporarily unavailable."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <main className={`login-shell ${styles.loginPage}`}>
@@ -54,7 +112,7 @@ export default function SignInPage() {
             <div className="logo-mark">LNBTI</div>
             <div className="institution-name">
               <span>LNBTI</span>
-              <span>LANKA NIPPON BIZTECH INSTITUTE</span>
+              <span> LANKA NIPPON BIZTECH INSTITUTE</span>
             </div>
           </div>
 
@@ -63,7 +121,9 @@ export default function SignInPage() {
               <span className="status-dot" />
               Campus operations, connected
             </div>
+
             <h1>Everything your campus needs, in one flow.</h1>
+
             <p>
               A smarter way to request rooms, manage resources and keep campus
               services moving.
@@ -76,14 +136,16 @@ export default function SignInPage() {
               <span className="feature-copy">Issue tracking</span>
               <span className="feature-indicator" aria-hidden="true" />
             </article>
+
             <article className="feature-card">
               <span className="feature-number">02</span>
-              <span className="feature-copy">Issue tracking</span>
+              <span className="feature-copy">Resource management</span>
               <span className="feature-indicator" aria-hidden="true" />
             </article>
+
             <article className="feature-card">
               <span className="feature-number">03</span>
-              <span className="feature-copy">Issue tracking</span>
+              <span className="feature-copy">Room reservations</span>
               <span className="feature-indicator" aria-hidden="true" />
             </article>
           </div>
@@ -100,28 +162,37 @@ export default function SignInPage() {
           <div className="form-heading">
             <span className="eyebrow">WELCOME BACK</span>
             <h2>Sign in to CampusFlow</h2>
-            <p>Enter your account details to access your campus workspace.</p>
+            <p>
+              Enter your account details to access your campus workspace.
+            </p>
           </div>
 
-          <form className="signin-form" onSubmit={(event) => event.preventDefault()}>
+          <form className="signin-form" onSubmit={handleSubmit}>
             <div className="field-group">
               <label htmlFor="email">Email address</label>
+
               <input
                 id="email"
                 name="email"
                 type="email"
                 placeholder="name@lnbti.edu.lk"
                 autoComplete="email"
+                required
               />
             </div>
 
             <div className="field-group">
               <div className="label-row">
                 <label htmlFor="password">Password</label>
-                <a className="text-link forgot-link" href="mailto:support@lnbti.edu.lk?subject=Password%20assistance">
+
+                <a
+                  className="text-link forgot-link"
+                  href="mailto:support@lnbti.edu.lk?subject=Password%20assistance"
+                >
                   Forgot password?
                 </a>
               </div>
+
               <div className="password-field">
                 <input
                   id="password"
@@ -129,7 +200,9 @@ export default function SignInPage() {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   autoComplete="current-password"
+                  required
                 />
+
                 <button
                   className="visibility-toggle"
                   type="button"
@@ -144,21 +217,43 @@ export default function SignInPage() {
 
             <div className="form-options">
               <label className="remember-option" htmlFor="remember">
-                <input id="remember" name="remember" type="checkbox" />
+                <input
+                  id="remember"
+                  name="remember"
+                  type="checkbox"
+                />
                 <span className="custom-check" aria-hidden="true" />
                 <span>Remember me</span>
               </label>
+
               <span className="secure-badge">
                 <span className="secure-dot" />
                 Secure access
               </span>
             </div>
 
-            <button className="signin-button" type="submit">
-              <span>Sign in</span>
+            {authError && (
+              <p className={styles.formMessage} role="alert">
+                {authError}
+              </p>
+            )}
+
+            <button
+              className="signin-button"
+              type="submit"
+              disabled={isSubmitting}
+            >
+              <span>
+                {isSubmitting ? "Signing in..." : "Sign in"}
+              </span>
               <ArrowIcon />
             </button>
           </form>
+
+          <p className={styles.accountPrompt}>
+            Don&apos;t have an account?{" "}
+            <Link href="/register">Register here</Link>
+          </p>
 
           <div className="access-divider">
             <span />
@@ -170,10 +265,14 @@ export default function SignInPage() {
             <div className="support-icon">
               <ShieldIcon />
             </div>
+
             <div>
               <h3>Need help accessing your account?</h3>
-              <p>Contact the LNBTI system support team for assistance.</p>
+              <p>
+                Contact the LNBTI system support team for assistance.
+              </p>
             </div>
+
             <a
               className="support-link"
               href="mailto:support@lnbti.edu.lk"

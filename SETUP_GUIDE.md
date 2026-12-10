@@ -192,6 +192,11 @@ http://localhost:3000/admin
 
 This page provides access to the currently implemented administrative interface.
 
+Registrar Testing Dashboard
+http://localhost:3000/registrar/dashboard
+
+Sign in with an active account assigned the Registrar role to access the Registrar testing workspace. Inactive accounts cannot sign in, and other roles are redirected to their existing workspace. The listed Registrar sections are UI previews for testing.
+
 10. Current Development Status
 The current implementation status is shown below:
 Component	Status
@@ -201,6 +206,7 @@ Prisma ORM Configuration	Completed
 User Registration Module	Completed
 User Login and Authentication	Completed
 Admin Dashboard Interface	Completed
+Registrar Testing Dashboard	Testing preview
 Additional System Modules	In Progress
 
 

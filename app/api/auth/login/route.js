@@ -5,6 +5,7 @@ import { sameOriginFailure } from "../../../../lib/auth/authorization.js";
 import { createSession } from "../../../../lib/auth/session.js";
 import {
   getRoleNames,
+  REGISTRAR_ROLE_NAME,
   SYSTEM_MANAGER_ROLE_NAME,
 } from "../../../../lib/auth/roles.js";
 import { prisma } from "../../../../lib/prisma.js";
@@ -59,15 +60,19 @@ export async function POST(request) {
 
     const roles = getRoleNames(user.userRoles);
 
+    const redirectTo = roles.includes(SYSTEM_MANAGER_ROLE_NAME)
+      ? "/admin"
+      : roles.includes(REGISTRAR_ROLE_NAME)
+        ? "/registrar/dashboard"
+        : "/dashboard";
+
     return NextResponse.json({
       user: {
         fullName: user.fullName,
         email: user.email,
         roles,
       },
-      redirectTo: roles.includes(SYSTEM_MANAGER_ROLE_NAME)
-        ? "/admin"
-        : "/dashboard",
+      redirectTo,
     });
   } catch (error) {
     console.error("Sign-in request failed.", { code: error?.code ?? "UNKNOWN" });

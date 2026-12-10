@@ -1,0 +1,44 @@
+/* Registrar shell: purple sidebar with coral waves, matching the sign-in screen. */
+.portal { display: flex; min-height: 100vh; background: #f0eef3; color: #232130; color-scheme: light; }
+.portal * { box-sizing: border-box; }
+
+.sidebar {
+  position: sticky; top: 0; display: flex; width: 288px; height: 100vh; flex: 0 0 auto; flex-direction: column;
+  overflow: hidden auto; padding: 24px; background: linear-gradient(180deg, #43206f, #52267f); color: #fff;
+}
+.brand, .connected, .navigation, .sidebarFooter { position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.brandMark { display: grid; width: 56px; height: 56px; flex: 0 0 auto; place-items: center; border-radius: 6px; background: #d94343; font-size: 14px; font-weight: 800; }
+.brand strong, .brand small { display: block; }
+.brand strong { font-size: 14px; }
+.brand small { margin-top: 4px; color: rgba(255, 255, 255, 0.7); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; }
+
+.connected { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 32px 0 0; padding: 8px 16px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: 12px; font-weight: 600; }
+.connectedDot { width: 8px; height: 8px; border-radius: 50%; background: #7ee0a1; }
+
+.navigation { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
+.navigationLink { display: flex; align-items: center; gap: 16px; padding: 13px 16px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
+.navigationLink:hover { background: rgba(255, 255, 255, 0.15); }
+.activeLink { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.2); }
+.navigationNumber { color: rgba(255, 255, 255, 0.5); font-size: 12px; }
+.activeDot { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: #ff9a8f; }
+
+.waveOne, .waveTwo { position: absolute; border-radius: 50%; }
+.waveOne { bottom: -112px; left: -64px; width: 384px; height: 240px; background: #e95d57; }
+.waveTwo { right: -128px; bottom: -64px; width: 288px; height: 240px; background: rgba(233, 93, 87, 0.8); }
+
+.sidebarFooter { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; padding-top: 20px; font-size: 12px; font-weight: 700; }
+.sidebarFooter button { cursor: pointer; }
+
+.content { min-width: 0; flex: 1; padding: 40px; }
+
+.brand:focus-visible, .navigationLink:focus-visible { outline: 3px solid #ff9a8f; outline-offset: 3px; }
+
+@media (max-width: 1023px) {
+  .portal { flex-direction: column; }
+  .sidebar { position: relative; width: 100%; height: auto; overflow: hidden; }
+  .connected, .waveOne, .waveTwo { display: none; }
+  .navigation { flex-direction: row; flex-wrap: wrap; }
+  .sidebarFooter { flex-direction: row; align-items: center; margin-top: 16px; padding-top: 0; }
+  .content { padding: 20px; }
+}

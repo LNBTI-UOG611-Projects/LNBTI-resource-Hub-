@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { Notice, PageHeader } from "../_components/ui.js";
 import { api, useApi } from "../_components/useApi.js";
@@ -26,7 +27,7 @@ export default function EquipmentRequestsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader eyebrow="Resources" title="Equipment bookings" text="Review requests to borrow campus equipment." />
+      <PageHeader eyebrow="Resources" title="Equipment bookings" text="Approve requests, hand items over and track returns." />
       <Notice error={error ?? actionError} loading={!data && !error} />
       <div className={styles.card}>
         <div className={styles.tableWrap}>
@@ -46,6 +47,10 @@ export default function EquipmentRequestsPage() {
                   <td>{r.due}</td>
                   <td><span className={styles.badge}>{r.status}</span></td>
                   <td>
+                    {r.status === "APPROVED" && (
+                      <button type="button" className={styles.primary} disabled={busyId === r.id} onClick={() => decide(r.id, "handover")}>Hand over</button>
+                    )}
+                    {r.status === "BORROWED" && <Link className={styles.secondaryLink} href="/registrar/scan">Scan return</Link>}
                     {r.status === "PENDING" && (
                       <div className={styles.buttons}>
                         <button type="button" className={styles.primary} disabled={busyId === r.id} onClick={() => decide(r.id, "approve")}>Approve</button>

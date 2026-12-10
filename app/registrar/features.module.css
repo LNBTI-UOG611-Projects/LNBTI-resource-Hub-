@@ -48,3 +48,16 @@
 @media (max-width: 600px) {
   .stats { grid-template-columns: 1fr; }
 }
+
+/* QR scanning and labels */
+.video { width: 100%; max-width: 420px; border-radius: 12px; background: #000; }
+.input { min-height: 36px; padding: 0 10px; border: 1px solid #ddd8e4; border-radius: 7px; background: #fff; font: inherit; font-size: 13px; }
+.success { margin: 0; padding: 10px 12px; border-radius: 7px; background: #e7f6ee; color: #1f7a4d; font-size: 13px; }
+.secondaryLink { color: #4b2179; font-size: 12px; font-weight: 700; }
+.labels { display: flex; flex-wrap: wrap; gap: 15px; }
+.label { width: 190px; margin: 0; padding: 12px; border: 1px solid #e6e3eb; border-radius: 12px; background: #fff; text-align: center; font-size: 12px; break-inside: avoid; }
+.label img { display: block; width: 100%; height: auto; }
+
+@media print {
+  .pageHeader, .page > .buttons { display: none; }
+}

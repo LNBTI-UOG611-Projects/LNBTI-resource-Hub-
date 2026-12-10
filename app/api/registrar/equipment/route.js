@@ -5,13 +5,25 @@ export const dynamic = "force-dynamic";
 
 const format = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 
+// Once items are handed over, show whether they are still out.
+function loanStatus(request) {
+  const loans = request.items.flatMap((item) => item.loans);
+  if (loans.length === 0) return null;
+  return loans.every((loan) => loan.status === "RETURNED") ? "RETURNED" : "BORROWED";
+}
+
 export const GET = registrarRoute(async () => {
   const requests = await prisma.resourceRequest.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
     include: {
       requester: { select: { fullName: true } },
-      items: { include: { resource: { select: { name: true, assetTag: true } } } },
+      items: {
+        include: {
+          resource: { select: { name: true, assetTag: true } },
+          loans: { select: { status: true } },
+        },
+      },
     },
   });
 
@@ -24,6 +36,6 @@ export const GET = registrarRoute(async () => {
       purpose: item.purpose,
       from: format.format(item.requestedFrom),
       due: format.format(item.dueAt),
-      status: item.status,
+      status: loanStatus(item) ?? item.status,
     }));
 });

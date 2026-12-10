@@ -3,10 +3,55 @@ import { HttpError, parseId, readDecision, registrarRoute } from "../../../../..
 
 export const dynamic = "force-dynamic";
 
+/** The Registrar gives the items to the borrower: one loan per item. */
+async function handOver(tx, current, userId) {
+  if (current.status !== "APPROVED") throw new HttpError(409, "Only approved requests can be handed over.");
+  if (current.dueAt <= new Date()) throw new HttpError(409, "The return time for this request has already passed.");
+
+  for (const item of current.items) {
+    await tx.$queryRaw`SELECT id FROM resources WHERE id = ${item.resourceId} FOR UPDATE`;
+    const resource = await tx.resource.findUnique({ where: { id: item.resourceId } });
+    if (resource.status !== "AVAILABLE") {
+      throw new HttpError(409, `${resource.name} is not in stock (${resource.status.toLowerCase()}).`);
+    }
+    // Handing over early must not take an item someone else has booked before then.
+    const earlier = await tx.resourceRequestItem.findFirst({
+      where: {
+        resourceId: item.resourceId,
+        resourceRequestId: { not: current.id },
+        resourceRequest: { status: "APPROVED", requestedFrom: { lt: current.dueAt }, dueAt: { gt: new Date() } },
+      },
+    });
+    if (earlier) throw new HttpError(409, `${resource.name} is booked by someone else before this time.`);
+
+    await tx.resourceLoan.create({
+      data: {
+        resourceRequestItemId: item.id,
+        resourceId: item.resourceId,
+        borrowerId: current.requesterId,
+        issuedById: userId,
+        dueAt: current.dueAt,
+      },
+    });
+    await tx.resource.update({ where: { id: item.resourceId }, data: { status: "BORROWED" } });
+  }
+
+  await tx.resourceRequest.update({ where: { id: current.id }, data: { status: "FULFILLED" } });
+  await tx.notification.create({
+    data: {
+      userId: current.requesterId,
+      type: "INFO",
+      title: "Equipment handed over",
+      message: `You received the equipment for "${current.purpose}". Please return it on time.`,
+    },
+  });
+  return { ok: true };
+}
+
 export const POST = registrarRoute(async ({ request, params, userId }) => {
   const id = parseId(params.id);
   const { action, note } = await readDecision(request);
-  if (action !== "approve" && action !== "reject") throw new HttpError(400, "Unknown action.");
+  if (!["approve", "reject", "handover"].includes(action)) throw new HttpError(400, "Unknown action.");
   if (action === "reject" && !note) throw new HttpError(400, "Please give a reason.");
 
   return prisma.$transaction(
@@ -17,6 +62,8 @@ export const POST = registrarRoute(async ({ request, params, userId }) => {
         include: { items: { include: { resource: true }, orderBy: { resourceId: "asc" } } },
       });
       if (!current) throw new HttpError(404, "Request not found.");
+
+      if (action === "handover") return handOver(tx, current, userId);
       if (current.status !== "PENDING") throw new HttpError(409, "Already decided. Refresh the page.");
 
       if (action === "approve") {

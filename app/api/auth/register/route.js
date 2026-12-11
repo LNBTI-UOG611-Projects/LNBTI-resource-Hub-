@@ -1,31 +1,29 @@
 
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-
 import { sameOriginFailure } from "../../../../lib/auth/authorization.js";
-
 import {
   PRIVILEGED_REGISTRATION_ROLES,
   PUBLIC_REGISTRATION_ROLES,
   STUDENT_ROLE_NAME,
 } from "../../../../lib/auth/roles.js";
-
 import { prisma } from "../../../../lib/prisma.js";
 
-// Validation patterns
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const phonePattern = /^\+?[\d\s().-]{7,30}$/;
-
 const passwordPattern =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{10,72}$/;
+
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 
 class RequestBodyTooLargeError extends Error {}
 
 async function readJsonBody(request) {
   const reader = request.body?.getReader();
-  if (!reader) throw new SyntaxError("Request body is empty.");
+
+  if (!reader) {
+    throw new SyntaxError("Request body is empty.");
+  }
 
   const chunks = [];
   let totalBytes = 0;
@@ -33,13 +31,16 @@ async function readJsonBody(request) {
   try {
     while (true) {
       const { done, value } = await reader.read();
+
       if (done) break;
 
       totalBytes += value.byteLength;
+
       if (totalBytes > MAX_REQUEST_BODY_BYTES) {
         try {
           await reader.cancel();
         } catch {}
+
         throw new RequestBodyTooLargeError();
       }
 
@@ -51,23 +52,26 @@ async function readJsonBody(request) {
 
   const body = new Uint8Array(totalBytes);
   let offset = 0;
+
   for (const chunk of chunks) {
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
 
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+  return JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(body)
+  );
 }
 
 export async function POST(request) {
-  // 1. Check request origin
+  // Check request origin
   const originError = sameOriginFailure(request);
 
   if (originError) {
     return originError;
   }
 
-  // 3. Read request body
+  // Read request body safely
   let payload;
 
   try {
@@ -79,13 +83,14 @@ export async function POST(request) {
         { status: 413 }
       );
     }
+
     return NextResponse.json(
       { error: "Invalid request." },
       { status: 400 }
     );
   }
 
-  // 4. Validate request body
+  // Validate request body
   if (
     !payload ||
     typeof payload !== "object" ||
@@ -97,7 +102,7 @@ export async function POST(request) {
     );
   }
 
-  // 5. Extract and sanitize input values
+  // Extract form values
   const fullName =
     typeof payload.fullName === "string"
       ? payload.fullName.trim()
@@ -128,7 +133,7 @@ export async function POST(request) {
       ? payload.role
       : "";
 
-  // 6. Validate full name
+  // Validate full name
   if (!fullName || fullName.length > 150) {
     return NextResponse.json(
       { error: "Enter your full name." },
@@ -136,7 +141,7 @@ export async function POST(request) {
     );
   }
 
-  // 7. Validate email
+  // Validate email
   if (!emailPattern.test(email) || email.length > 255) {
     return NextResponse.json(
       { error: "Enter a valid email address." },
@@ -144,7 +149,7 @@ export async function POST(request) {
     );
   }
 
-  // 8. Validate phone number
+  // Validate phone
   if (!phonePattern.test(phone)) {
     return NextResponse.json(
       { error: "Enter a valid phone number." },
@@ -152,7 +157,7 @@ export async function POST(request) {
     );
   }
 
-  // 9. Validate password
+  // Validate password
   if (
     !passwordPattern.test(password) ||
     Buffer.byteLength(password, "utf8") > 72
@@ -166,7 +171,7 @@ export async function POST(request) {
     );
   }
 
-  // 10. Confirm password
+  // Confirm password
   if (password !== confirmPassword) {
     return NextResponse.json(
       { error: "Passwords do not match." },
@@ -174,7 +179,7 @@ export async function POST(request) {
     );
   }
 
-  // 11. Check Terms and Conditions
+  // Check terms acceptance
   if (payload.termsAccepted !== true) {
     return NextResponse.json(
       {
@@ -184,7 +189,7 @@ export async function POST(request) {
     );
   }
 
-  // 12. Validate registration role
+  // Validate registration role
   if (!PUBLIC_REGISTRATION_ROLES.includes(roleName)) {
     return NextResponse.json(
       { error: "Select an available registration role." },
@@ -193,7 +198,7 @@ export async function POST(request) {
   }
 
   try {
-    // 13. Check whether email already exists
+    // Check existing email
     const existingUser = await prisma.user.findFirst({
       where: {
         email: {
@@ -215,10 +220,10 @@ export async function POST(request) {
       );
     }
 
-    // 14. Hash password
+    // Hash password
     const passwordHash = await bcrypt.hash(password, 12);
 
-    // 15. Student registration
+    // STUDENT REGISTRATION
     if (roleName === STUDENT_ROLE_NAME) {
       await prisma.user.create({
         data: {
@@ -227,7 +232,6 @@ export async function POST(request) {
           phone,
           passwordHash,
           status: "ACTIVE",
-
           userRoles: {
             create: {
               role: {
@@ -249,7 +253,7 @@ export async function POST(request) {
       );
     }
 
-    // 16. Lecturer and other privileged registrations
+    // PRIVILEGED ROLE REGISTRATION
     if (PRIVILEGED_REGISTRATION_ROLES.includes(roleName)) {
       await prisma.user.create({
         data: {
@@ -258,7 +262,6 @@ export async function POST(request) {
           phone,
           passwordHash,
           status: "INACTIVE",
-
           roleApprovalRequest: {
             create: {
               requestedRole: {
@@ -280,7 +283,6 @@ export async function POST(request) {
       );
     }
 
-    // 17. Invalid role fallback
     return NextResponse.json(
       {
         error: "Select an available registration role.",
@@ -289,7 +291,6 @@ export async function POST(request) {
     );
 
   } catch (error) {
-    // Duplicate email
     if (error?.code === "P2002") {
       return NextResponse.json(
         {
@@ -299,7 +300,6 @@ export async function POST(request) {
       );
     }
 
-    // Database record not found
     if (error?.code === "P2025") {
       return NextResponse.json(
         {
@@ -309,10 +309,10 @@ export async function POST(request) {
       );
     }
 
-    // Avoid logging Prisma messages or metadata that may contain submitted data.
-    console.error("Registration request failed.", { code: error?.code ?? "UNKNOWN" });
+    console.error("Registration request failed.", {
+      code: error?.code ?? "UNKNOWN",
+    });
 
-    // Other unexpected errors
     return NextResponse.json(
       {
         error:

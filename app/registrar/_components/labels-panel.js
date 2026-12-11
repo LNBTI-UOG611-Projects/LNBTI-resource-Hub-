@@ -96,6 +96,26 @@ function EquipmentCard({ group, onOpen, onChanged }) {
     }
   }
 
+  async function changeStock(body) {
+    setError(undefined);
+    try {
+      await api("stock", { name: group.name, ...body });
+    } catch (e) {
+      setError(e.message);
+    }
+    onChanged();
+  }
+
+  function saveQuantity(event) {
+    event.preventDefault();
+    changeStock({ action: "quantity", quantity: Number(new FormData(event.currentTarget).get("quantity")) });
+  }
+
+  function remove() {
+    if (window.confirm(`Remove ${group.name}?`)) changeStock({ action: "remove" });
+  }
+
+  const total = group.units.filter((u) => u.status !== "LOST").length;
   const available = group.units.filter((u) => u.status === "AVAILABLE").length;
 
   return (
@@ -109,7 +129,15 @@ function EquipmentCard({ group, onOpen, onChanged }) {
         )}
       </button>
       <h3>{group.name}</h3>
-      <p className={styles.muted}>Quantity: {group.units.length} · Available: {available}</p>
+      <p className={styles.muted}>Quantity: {total} · Available: {available}</p>
+      <form className={styles.buttons} onSubmit={saveQuantity}>
+        <label className={styles.field}>
+          Change quantity
+          <input key={total} className={styles.input} name="quantity" type="number" min={1} max={200} required defaultValue={total} />
+        </label>
+        <button type="submit" className={styles.secondary}>Save</button>
+        <button type="button" className={styles.secondary} onClick={remove}>Remove</button>
+      </form>
       <label className={styles.photoLink}>
         {group.photo ? "Change photo" : "Add photo"}
         <input type="file" accept="image/*" onChange={changePhoto} />

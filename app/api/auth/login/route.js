@@ -1,3 +1,4 @@
+
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { sameOriginFailure } from "../../../../lib/auth/authorization.js";
@@ -5,7 +6,6 @@ import { createSession } from "../../../../lib/auth/session.js";
 import {
   FACILITY_OFFICER_ROLE_NAME,
   getRoleNames,
-  REGISTRAR_ROLE_NAME,
   SYSTEM_MANAGER_ROLE_NAME,
 } from "../../../../lib/auth/roles.js";
 import { prisma } from "../../../../lib/prisma.js";
@@ -64,12 +64,14 @@ export async function POST(request) {
     }
     return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
   }
+
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
   }
 
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   const password = typeof payload.password === "string" ? payload.password : "";
+
   if (!emailPattern.test(email) || email.length > 255 || !password || Buffer.byteLength(password, "utf8") > 72) {
     return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
   }
@@ -94,11 +96,9 @@ export async function POST(request) {
     const roles = getRoleNames(user.userRoles);
     const redirectTo = roles.includes(SYSTEM_MANAGER_ROLE_NAME)
       ? "/dashboard"
-      : roles.includes(REGISTRAR_ROLE_NAME)
-        ? "/registrar/dashboard"
-        : roles.includes(FACILITY_OFFICER_ROLE_NAME)
-          ? "/facility-dashboard"
-          : "/dashboard";
+      : roles.includes(FACILITY_OFFICER_ROLE_NAME)
+        ? "/facility-dashboard"
+        : "/dashboard";
 
     await createSession(user.id);
     return NextResponse.json({

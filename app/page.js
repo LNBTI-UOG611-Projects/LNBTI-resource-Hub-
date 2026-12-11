@@ -46,6 +46,7 @@ export default function SignInPage() {
   const [authError, setAuthError] = useState("");
   const router = useRouter();
 
+
   async function handleSubmit(event) {
     event.preventDefault();
     setIsSubmitting(true);
@@ -63,7 +64,7 @@ export default function SignInPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Sign in failed.");
-      const redirectTo = ["/registrar/dashboard", "/facility-dashboard"].includes(result.redirectTo)
+      const redirectTo = ["/facility-dashboard"].includes(result.redirectTo)
         ? result.redirectTo
         : "/dashboard";
       router.push(redirectTo);
@@ -73,6 +74,7 @@ export default function SignInPage() {
       setIsSubmitting(false);
     }
   }
+
 
   return (
     <main className={`login-shell ${styles.loginPage}`}>

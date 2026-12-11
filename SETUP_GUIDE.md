@@ -150,18 +150,7 @@ When a user attempts to log in:
 2. The credentials are sent to the login API.
 3. The system verifies the user information with stored database records.
 4. Successful verification allows the user to access the system.
-7. Admin Dashboard
-The Admin Dashboard provides the initial administrative interface developed for the CampusFlow system.
-
-The currently implemented dashboard includes:
-- Administrative interface layout
-- Dashboard page structure
-- Initial user interface components
-The Admin Dashboard is designed as the foundation for future administrative functionalities.
-
-Note: The dashboard does not yet include all planned management features. Additional administrative features will be implemented in future development stages.
-
-8. Running the Application
+7. Running the Application
 After completing the database configuration and installing dependencies, run the application using the following commands.
 Generate Prisma Client
 npx prisma generate
@@ -177,7 +166,7 @@ The application will start running locally.
 Default URL:
 http://localhost:3000
 
-9. Accessing Implemented Modules
+8. Accessing Implemented Modules
 The currently available application routes are:
 User Registration
 http://localhost:3000/register
@@ -187,12 +176,12 @@ User Login
 http://localhost:3000/login
 
 This page allows registered users to authenticate and access the system.
-Admin Dashboard
-http://localhost:3000/admin
+Facility Officer Dashboard
+http://localhost:3000/facility-dashboard
 
-This page provides access to the currently implemented administrative interface.
+Active Facility Officer accounts can manage their assigned issues, repairs, and room availability.
 
-10. Current Development Status
+9. Current Development Status
 The current implementation status is shown below:
 Component	Status
 Database Design	Completed
@@ -200,11 +189,10 @@ PostgreSQL Database Connection	Completed
 Prisma ORM Configuration	Completed
 User Registration Module	Completed
 User Login and Authentication	Completed
-Admin Dashboard Interface	Completed
 Additional System Modules	In Progress
 
 
-11. Conclusion
-The current version of the LNBTI CampusFlow System establishes the core foundation required for future development. The implemented database structure, authentication system, and administrative interface provide the necessary base for expanding the system with additional features and modules.
+10. Conclusion
+The current version of the LNBTI CampusFlow System establishes the core foundation required for future development. The implemented database structure and authentication system provide the necessary base for expanding the system with additional features and modules.
 
 Future development phases will focus on completing the remaining system functionalities and integrating additional features into the platform.

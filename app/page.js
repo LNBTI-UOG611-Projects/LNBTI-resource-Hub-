@@ -1,30 +1,30 @@
+
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useState } from "react";
 import styles from "./welcome.module.css";
 
 // ==========================================
-// COOL CUSTOM SVG ICONS
+// ICON COMPONENT
 // ==========================================
-function Icon({ name, size = 18, strokeWidth = 2 }) {
+function Icon({ name, size = 20 }) {
   const paths = {
-    home: <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
-    grid: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
-    info: <><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></>,
-    arrowUpRight: <><path d="M7 17L17 7"/><path d="M7 7h10v10"/></>,
-    arrowRight: <><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>,
-    rocket: <><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></>,
-    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>,
-    sparkles: <><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></>,
-    menu: <><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></>,
-    x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
-    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
-    wrench: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z" />,
-    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></>,
-    twitter: <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />,
-    github: <><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></>,
-    linkedin: <><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4V9h4v1.5A5.96 5.96 0 0 1 16 8z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></>,
+    home: ["M3 10.5 12 3l9 7.5", "M5 9.5V21h14V9.5", "M9 21v-7h6v7"],
+    grid: ["M3 3h8v8H3z", "M13 3h8v8h-8z", "M3 13h8v8H3z", "M13 13h8v8h-8z"],
+    info: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", "M12 11v5", "M12 7h.01"],
+    arrowUpRight: ["M7 17 17 7", "M7 7h10v10"],
+    arrowRight: ["M5 12h14", "m12 5 7 7-7 7"],
+    shield: ["M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z", "m9 12 2 2 4-4"],
+    clock: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", "M12 6v6l4 2"],
+    wrench: ["M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 12l-3-3 3.7-2.7Z"],
+    bell: ["M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9", "M10 21h4"],
+    sparkles: ["m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z", "m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z"],
+    menu: ["M4 6h16", "M4 12h16", "M4 18h16"],
+    x: ["M18 6 6 18", "M6 6l12 12"],
+    twitter: ["M22 5.9a8.3 8.3 0 0 1-2.4.7 4.2 4.2 0 0 0 1.8-2.3 8.3 8.3 0 0 1-2.7 1 4.1 4.1 0 0 0-7 3.7 11.7 11.7 0 0 1-8.5-4.3 4.1 4.1 0 0 0 1.3 5.5 4 4 0 0 1-1.9-.5v.1a4.1 4.1 0 0 0 3.3 4 4.1 4.1 0 0 1-1.9.1 4.1 4.1 0 0 0 3.8 2.8A8.3 8.3 0 0 1 2 18.4a11.7 11.7 0 0 0 17.9-9.9v-.5A8.3 8.3 0 0 0 22 5.9Z"],
+    github: ["M9 19c-5 1.5-5-2.5-7-3", "M16 22v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.2-1.5 6.2-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6S18.6 1.2 16 3a13.3 13.3 0 0 0-7 0C6.4 1.2 5.2 1.5 5.2 1.5a4.8 4.8 0 0 0-.1 3.6 5.2 5.2 0 0 0-1.4 3.6c0 5.2 3.2 6.4 6.2 6.7A3.4 3.4 0 0 0 9 18.1V22"],
+    linkedin: ["M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z", "M2 9h4v12H2z", "M4 4h.01"],
   };
 
   return (
@@ -34,60 +34,75 @@ function Icon({ name, size = 18, strokeWidth = 2 }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {paths[name] || null}
+      {(paths[name] || []).map((path, index) => (
+        <path d={path} key={index} />
+      ))}
     </svg>
   );
 }
 
+// ==========================================
+// FEATURE DATA
+// ==========================================
 const features = [
   {
     number: "01",
     icon: "grid",
     title: "Room Reservations",
-    description: "Find available campus rooms and submit reservation requests with ease.",
+    description:
+      "Find available campus rooms and submit reservation requests with ease.",
   },
   {
     number: "02",
     icon: "shield",
     title: "Resource Borrowing",
-    description: "Request campus equipment and keep track of your borrowing history.",
+    description:
+      "Request campus equipment and keep track of your borrowing history.",
   },
   {
     number: "03",
     icon: "clock",
     title: "Timetable & Availability",
-    description: "Check room availability and stay informed about campus schedules.",
+    description:
+      "Check room availability and stay informed about campus schedules.",
   },
   {
     number: "04",
     icon: "wrench",
     title: "Issue Reporting",
-    description: "Report campus facility issues and follow their progress.",
+    description:
+      "Report campus facility issues and follow their progress.",
   },
   {
     number: "05",
     icon: "bell",
     title: "Notifications",
-    description: "Receive updates about requests, approvals and campus activities.",
+    description:
+      "Receive updates about requests, approvals and campus activities.",
   },
   {
     number: "06",
     icon: "sparkles",
     title: "One Campus Workspace",
-    description: "Access your campus services through one connected platform.",
+    description:
+      "Access your campus services through one connected platform.",
   },
 ];
 
+// ==========================================
+// WELCOME PAGE
+// ==========================================
 export default function WelcomePage() {
   const [navOpen, setNavOpen] = useState(false);
 
   return (
     <main className={styles.page}>
+      {/* HEADER */}
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
           <span className={styles.logo}>L</span>
@@ -97,13 +112,17 @@ export default function WelcomePage() {
           </span>
         </Link>
 
-        <nav className={`${styles.nav} ${navOpen ? styles.mobileOpen : ""}`}>
+        <nav
+          className={`${styles.nav} ${navOpen ? styles.mobileOpen : ""}`}
+        >
           <a href="#home" onClick={() => setNavOpen(false)}>
             <Icon name="home" size={16} /> Home
           </a>
+
           <a href="#features" onClick={() => setNavOpen(false)}>
             <Icon name="grid" size={16} /> Features
           </a>
+
           <a href="#about" onClick={() => setNavOpen(false)}>
             <Icon name="info" size={16} /> About
           </a>
@@ -113,22 +132,27 @@ export default function WelcomePage() {
           <Link href="/login" className={styles.loginLink}>
             Sign in
           </Link>
+
           <Link href="/register" className={styles.registerButton}>
             Get started
             <span className={styles.btnIcon}>
               <Icon name="arrowUpRight" size={16} />
             </span>
           </Link>
+
           <button
+            type="button"
             className={styles.navToggle}
-            onClick={() => setNavOpen(!navOpen)}
+            onClick={() => setNavOpen((open) => !open)}
             aria-label="Toggle navigation"
+            aria-expanded={navOpen}
           >
             <Icon name={navOpen ? "x" : "menu"} size={20} />
           </button>
         </div>
       </header>
 
+      {/* HERO SECTION */}
       <section id="home" className={styles.hero}>
         <div className={styles.heroGlow} />
 
@@ -152,7 +176,7 @@ export default function WelcomePage() {
 
           <div className={styles.heroActions}>
             <Link href="/login" className={styles.primaryButton}>
-              Access CampusFlow{" "}
+              Access CampusFlow
               <span className={styles.btnIcon}>
                 <Icon name="arrowRight" size={16} />
               </span>
@@ -169,6 +193,7 @@ export default function WelcomePage() {
           </div>
         </div>
 
+        {/* DASHBOARD PREVIEW */}
         <div className={styles.heroVisual}>
           <div className={styles.visualOrb} />
 
@@ -178,15 +203,10 @@ export default function WelcomePage() {
                 <span className={styles.previewLabel}>CAMPUSFLOW</span>
                 <h3>Your campus workspace</h3>
               </div>
+
               <span className={styles.previewIcon}>
                 <Icon name="sparkles" size={20} />
               </span>
-            </div>
-
-            <div className={styles.previewWelcome}>
-              <span>WELCOME TO LNBTI</span>
-              <strong>Everything connected.</strong>
-              <p>Your campus services, all in one place.</p>
             </div>
 
             <div className={styles.previewGrid}>
@@ -195,20 +215,23 @@ export default function WelcomePage() {
                 <strong>Rooms</strong>
                 <small>Reservations</small>
               </div>
+
               <div className={styles.previewCard}>
                 <span><Icon name="shield" size={20} /></span>
                 <strong>Resources</strong>
                 <small>Borrowing</small>
               </div>
+
               <div className={styles.previewCard}>
                 <span><Icon name="clock" size={20} /></span>
                 <strong>Timetable</strong>
                 <small>Availability</small>
               </div>
+
               <div className={styles.previewCard}>
                 <span><Icon name="wrench" size={20} /></span>
-                <strong>Support</strong>
-                <small>Issue tracking</small>
+                <strong>Issues</strong>
+                <small>Reporting</small>
               </div>
             </div>
 
@@ -219,7 +242,9 @@ export default function WelcomePage() {
           </div>
 
           <div className={styles.floatingCard}>
-            <span><Icon name="sparkles" size={22} /></span>
+            <span>
+              <Icon name="sparkles" size={22} />
+            </span>
             <div>
               <strong>Campus, simplified.</strong>
               <small>Everything in one flow</small>
@@ -230,6 +255,7 @@ export default function WelcomePage() {
         <div className={styles.heroDecoration}>CAMPUSFLOW</div>
       </section>
 
+      {/* FEATURES SECTION */}
       <section id="features" className={styles.featuresSection}>
         <div className={styles.sectionHeading}>
           <span className={styles.sectionEyebrow}>WHAT YOU CAN DO</span>
@@ -242,11 +268,15 @@ export default function WelcomePage() {
 
         <div className={styles.featureGrid}>
           {features.map((feature) => (
-            <article className={styles.featureCard} key={feature.number}>
+            <article
+              className={styles.featureCard}
+              key={feature.number}
+            >
               <div className={styles.featureTop}>
                 <span className={styles.featureIcon}>
                   <Icon name={feature.icon} size={22} />
                 </span>
+
                 <span className={styles.featureNumber}>
                   {feature.number}
                 </span>
@@ -254,6 +284,7 @@ export default function WelcomePage() {
 
               <h3>{feature.title}</h3>
               <p>{feature.description}</p>
+
               <span className={styles.featureArrow}>
                 <Icon name="arrowUpRight" size={18} />
               </span>
@@ -262,10 +293,15 @@ export default function WelcomePage() {
         </div>
       </section>
 
+      {/* ABOUT SECTION */}
       <section id="about" className={styles.aboutSection}>
         <div>
-          <span className={styles.sectionEyebrow}>BUILT FOR CAMPUS LIFE</span>
+          <span className={styles.sectionEyebrow}>
+            BUILT FOR CAMPUS LIFE
+          </span>
+
           <h2>Making campus services simpler and smarter.</h2>
+
           <p>
             CampusFlow brings students and campus services together
             through a single resource management platform at LNBTI.
@@ -273,13 +309,14 @@ export default function WelcomePage() {
         </div>
 
         <Link href="/login" className={styles.aboutButton}>
-          Enter your workspace{" "}
+          Enter your workspace
           <span className={styles.btnIcon}>
             <Icon name="arrowRight" size={16} />
           </span>
         </Link>
       </section>
 
+      {/* FOOTER */}
       <footer className={styles.footer}>
         <Link href="/" className={styles.footerBrand}>
           <span className={styles.footerLogo}>L</span>
@@ -287,16 +324,33 @@ export default function WelcomePage() {
         </Link>
 
         <div className={styles.footerLinks}>
-          <a href="#home"><Icon name="home" size={14} /> Home</a>
-          <a href="#features"><Icon name="grid" size={14} /> Features</a>
-          <a href="#about"><Icon name="info" size={14} /> About</a>
+          <a href="#home">
+            <Icon name="home" size={14} /> Home
+          </a>
+
+          <a href="#features">
+            <Icon name="grid" size={14} /> Features
+          </a>
+
+          <a href="#about">
+            <Icon name="info" size={14} /> About
+          </a>
+
           <span>© 2026 LNBTI. All rights reserved.</span>
         </div>
 
         <div className={styles.footerSocial}>
-          <a href="#" aria-label="Twitter"><Icon name="twitter" size={16} /></a>
-          <a href="#" aria-label="GitHub"><Icon name="github" size={16} /></a>
-          <a href="#" aria-label="LinkedIn"><Icon name="linkedin" size={16} /></a>
+          <a href="#" aria-label="Twitter">
+            <Icon name="twitter" size={16} />
+          </a>
+
+          <a href="#" aria-label="GitHub">
+            <Icon name="github" size={16} />
+          </a>
+
+          <a href="#" aria-label="LinkedIn">
+            <Icon name="linkedin" size={16} />
+          </a>
         </div>
       </footer>
     </main>

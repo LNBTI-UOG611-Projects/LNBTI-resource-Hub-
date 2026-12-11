@@ -67,7 +67,7 @@ export async function POST(request) {
       },
       redirectTo: roles.includes(SYSTEM_MANAGER_ROLE_NAME)
         ? "/admin"
-        : "/dashboard",
+        : roles.includes("Registrar") ? "/registrar/dashboard" : "/dashboard",
     });
   } catch (error) {
     console.error("Sign-in request failed.", { code: error?.code ?? "UNKNOWN" });

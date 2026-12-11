@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const user = await getAuthenticatedUser();
   if (!user) redirect("/");
+  if (user.roles.includes("Registrar")) redirect("/registrar/dashboard");
 
   return (
     <main className={styles.dashboard}>

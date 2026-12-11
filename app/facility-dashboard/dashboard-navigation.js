@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./facility-dashboard.module.css";
 
 const icons = {
@@ -23,6 +23,17 @@ function NavigationIcon({ name }) {
 export default function DashboardNavigation({ items, pendingIssues }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeHref, setActiveHref] = useState(items[0]?.[1]);
+
+  useEffect(() => {
+    function syncActiveLink() {
+      const currentHref = `#${window.location.hash.slice(1)}`;
+      setActiveHref(items.some(([, href]) => href === currentHref) ? currentHref : items[0]?.[1]);
+    }
+
+    syncActiveLink();
+    window.addEventListener("hashchange", syncActiveLink);
+    return () => window.removeEventListener("hashchange", syncActiveLink);
+  }, [items]);
 
   function closeMenu() {
     setIsOpen(false);

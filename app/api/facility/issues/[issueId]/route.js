@@ -6,6 +6,11 @@ import { prisma } from "../../../../../lib/prisma.js";
 const MAX_BIGINT = 9_223_372_036_854_775_807n;
 const EDITABLE_STATUSES = ["OPEN", "ASSIGNED", "IN_PROGRESS"];
 const ALLOWED_UPDATES = ["ASSIGNED", "IN_PROGRESS", "RESOLVED"];
+const ALLOWED_TRANSITIONS = {
+  OPEN: ["ASSIGNED", "IN_PROGRESS"],
+  ASSIGNED: ["IN_PROGRESS"],
+  IN_PROGRESS: ["IN_PROGRESS", "RESOLVED"],
+};
 
 function parseId(value) {
   if (typeof value !== "string" || !/^[1-9]\d{0,18}$/.test(value)) return null;
@@ -27,7 +32,16 @@ export async function POST(request, context) {
       return NextResponse.json({ error: "Invalid issue." }, { status: 400 });
     }
 
-    const payload = await request.json();
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+
     const status = typeof payload?.status === "string" ? payload.status : "";
     const comment = typeof payload?.comment === "string" ? payload.comment.trim() : "";
     if (!ALLOWED_UPDATES.includes(status)) {
@@ -50,10 +64,13 @@ export async function POST(request, context) {
       if (!EDITABLE_STATUSES.includes(assignment.issue.status)) {
         return { error: "This issue is already closed and cannot be updated.", statusCode: 409 };
       }
+      if (!ALLOWED_TRANSITIONS[assignment.issue.status]?.includes(status)) {
+        return { error: "This repair status transition is not allowed. Refresh the issue and try again.", statusCode: 409 };
+      }
 
       const now = new Date();
       const changed = await tx.issue.updateMany({
-        where: { id: issueId, status: { in: EDITABLE_STATUSES } },
+        where: { id: issueId, status: assignment.issue.status },
         data: { status, resolvedAt: status === "RESOLVED" ? now : null },
       });
       if (changed.count !== 1) {

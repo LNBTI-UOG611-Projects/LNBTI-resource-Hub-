@@ -4,27 +4,64 @@ import { NextResponse } from "next/server";
 import { sameOriginFailure } from "../../../../lib/auth/authorization.js";
 import { createSession } from "../../../../lib/auth/session.js";
 import {
+  FACILITY_OFFICER_ROLE_NAME,
   getRoleNames,
-  REGISTRAR_ROLE_NAME,
   SYSTEM_MANAGER_ROLE_NAME,
 } from "../../../../lib/auth/roles.js";
 import { prisma } from "../../../../lib/prisma.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+
+class RequestBodyTooLargeError extends Error {}
+
+async function readJsonBody(request) {
+  const reader = request.body?.getReader();
+  if (!reader) throw new SyntaxError("Request body is empty.");
+
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+        try {
+          await reader.cancel();
+        } catch {}
+        throw new RequestBodyTooLargeError();
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+}
 
 export async function POST(request) {
   const originError = sameOriginFailure(request);
   if (originError) return originError;
 
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 16_384) {
-    return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
-  }
-
   let payload;
   try {
-    payload = await request.json();
-  } catch {
+    payload = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 413 });
+    }
     return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
   }
 
@@ -56,16 +93,14 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
-    await createSession(user.id);
-
     const roles = getRoleNames(user.userRoles);
-
     const redirectTo = roles.includes(SYSTEM_MANAGER_ROLE_NAME)
-      ? "/admin"
-      : roles.includes(REGISTRAR_ROLE_NAME)
-        ? "/registrar/dashboard"
+      ? "/dashboard"
+      : roles.includes(FACILITY_OFFICER_ROLE_NAME)
+        ? "/facility-dashboard"
         : "/dashboard";
 
+    await createSession(user.id);
     return NextResponse.json({
       user: {
         fullName: user.fullName,

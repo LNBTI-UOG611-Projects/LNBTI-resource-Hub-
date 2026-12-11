@@ -61,3 +61,5 @@
 @media print {
   .pageHeader, .page > .buttons { display: none; }
 }
+
+.action { display: inline-flex; align-items: center; text-decoration: none; }

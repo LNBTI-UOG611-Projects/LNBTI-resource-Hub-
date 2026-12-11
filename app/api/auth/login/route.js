@@ -1,4 +1,3 @@
-
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { sameOriginFailure } from "../../../../lib/auth/authorization.js";
@@ -98,7 +97,7 @@ export async function POST(request) {
       ? "/dashboard"
       : roles.includes(FACILITY_OFFICER_ROLE_NAME)
         ? "/facility-dashboard"
-        : "/dashboard";
+        : roles.includes("Registrar") ? "/registrar/dashboard" : "/dashboard";
 
     await createSession(user.id);
     return NextResponse.json({

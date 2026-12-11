@@ -1,96 +1,146 @@
 
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  CalendarDays,
-  Package,
-  ClipboardList,
   ChartNoAxesColumn,
   Users,
-  Settings,
-  Building2,
   ShieldCheck,
+  Settings,
+  PanelLeft,
+  Menu,
+  X,
 } from "lucide-react";
 
 import styles from "./sidebar.module.css";
 import LogoutButton from "../../dashboard/logout-button.js";
 
 const navigation = [
-  {
-    label: "Dashboard",
-    href: "/admin",
-    icon: LayoutDashboard,
-  },
-  
-  {
-    label: "Reports",
-    href: "/admin/reports",
-    icon: ChartNoAxesColumn,
-  },
-  {
-    label: "User Management",
-    href: "/admin/users",
-    icon: Users,
-  },
-  {
-    label: "Account Approvals",
-    href: "/admin/approvals",
-    icon: ShieldCheck,
-  },
-  {
-    label: "Settings",
-    href: "/admin/settings",
-    icon: Settings,
-  },
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Reports", href: "/admin/reports", icon: ChartNoAxesColumn },
+  { label: "User Management", href: "/admin/users", icon: Users },
+  { label: "Account Approvals", href: "/admin/approvals", icon: ShieldCheck },
+  { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ user }) {
   const pathname = usePathname();
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+
   return (
-    <aside className={styles.sidebar}>
-      <Link href="/admin" className={styles.brand}>
-        <div className={styles.brandIcon}>
-          <Building2 size={19} strokeWidth={1.7} />
+    <>
+      {/* Mobile header */}
+      <header className={styles.mobileHeader}>
+        <Link href="/admin" className={styles.mobileBrand}>
+          <div className={styles.logo}>LN</div>
+          <strong>CampusFlow</strong>
+        </Link>
+
+        <button
+          className={styles.menuToggle}
+          onClick={() => setMobileMenu(!mobileMenu)}
+          aria-label="Toggle navigation"
+          aria-expanded={mobileMenu}
+        >
+          {mobileMenu ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </header>
+
+      {/* Sidebar */}
+      <aside
+        className={`${styles.sidebar} ${
+          sidebarCollapsed ? styles.sidebarCollapsed : ""
+        } ${mobileMenu ? styles.sidebarOpen : ""}`}
+      >
+        <div className={styles.sidebarTop}>
+          <button
+            className={styles.collapseToggle}
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            aria-label={
+              sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <PanelLeft size={18} />
+          </button>
         </div>
 
-        <span className={styles.brandName}>
-          Campus<span>Flow</span>
-        </span>
-      </Link>
+        {/* Brand */}
+        <Link href="/admin" className={styles.brand}>
+          <div className={styles.logo}>LN</div>
 
-      <nav className={styles.navigation} aria-label="Admin navigation">
-        {navigation.map((item) => {
-          const Icon = item.icon;
+          <div className={styles.brandText}>
+            <h2>CampusFlow</h2>
+            <span>LNBTI ADMIN PORTAL</span>
+          </div>
+        </Link>
 
-          const isActive =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname === item.href ||
-                pathname.startsWith(`${item.href}/`);
+        {/* Navigation */}
+        <div className={styles.sidebarScroll}>
+          <div className={styles.sidebarStatus}>
+            <span className={styles.statusDot} />
+            <span>Administration, connected</span>
+          </div>
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`${styles.navLink} ${
-                isActive ? styles.activeLink : ""
-              }`}
-              aria-current={isActive ? "page" : undefined}
-            >
-              <Icon size={16} strokeWidth={1.7} />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+          <div className={styles.menuLabel}>MAIN MENU</div>
 
-      <div className={styles.sidebarFooter}>
-        <LogoutButton />
-      </div>
-    </aside>
+          <nav className={styles.navigation} aria-label="Admin navigation">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+
+              const isActive =
+                item.href === "/admin"
+                  ? pathname === "/admin"
+                  : pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={
+                    isActive ? styles.activeLink : styles.navLink
+                  }
+                  aria-current={isActive ? "page" : undefined}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  onClick={() => setMobileMenu(false)}
+                >
+                  <div className={styles.navIconWrapper}>
+                    <Icon size={18} />
+                  </div>
+
+                  <span className={styles.navText}>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Coral footer */}
+        <div className={styles.sidebarBottom}>
+          <div className={styles.userInfoBottom}>
+            <span className={styles.userName}>
+              {user?.fullName || "System Manager"}
+            </span>
+
+            <LogoutButton />
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile overlay */}
+      {mobileMenu && (
+        <button
+          className={styles.mobileOverlay}
+          onClick={() => setMobileMenu(false)}
+          aria-label="Close navigation"
+        />
+      )}
+    </>
   );
 }

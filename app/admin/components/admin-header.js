@@ -1,9 +1,9 @@
 
 import {
-  Bell,
   ChevronDown,
 } from "lucide-react";
 
+import AdminNotifications from "./admin-notifications.js";
 import styles from "../admin.module.css";
 
 export default function AdminHeader({ user }) {
@@ -50,14 +50,7 @@ export default function AdminHeader({ user }) {
       </div>
 
       <div className={styles.headerActions}>
-        <div
-          className={styles.notification}
-          aria-label="Notifications"
-          title="Notifications"
-        >
-          <Bell size={17} strokeWidth={1.7} />
-          <span className={styles.notificationDot} />
-        </div>
+        <AdminNotifications />
 
         <div className={styles.profileMenu}>
           <div className={styles.profileAvatar}>

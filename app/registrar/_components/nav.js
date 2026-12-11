@@ -8,8 +8,6 @@ const LINKS = [
   { href: "/registrar/requests", label: "Room requests" },
   { href: "/registrar/calendar", label: "Room calendar" },
   { href: "/registrar/equipment", label: "Equipment bookings" },
-  { href: "/registrar/scan", label: "Scan return" },
-  { href: "/registrar/labels", label: "QR labels" },
 ];
 
 export default function RegistrarNav() {

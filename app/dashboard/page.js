@@ -19,6 +19,7 @@ export default async function DashboardPage() {
         </div>
         <LogoutButton />
       </header>
+      {user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/equipment">Borrow equipment &rarr;</a></p>}
       <section className={styles.profile} aria-labelledby="profile-heading">
         <h2 id="profile-heading">Account</h2>
         <dl>

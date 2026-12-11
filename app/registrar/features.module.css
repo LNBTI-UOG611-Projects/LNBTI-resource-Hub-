@@ -63,3 +63,5 @@
 }
 
 .action { display: inline-flex; align-items: center; text-decoration: none; }
+
+@media print { .noPrint { display: none !important; } }

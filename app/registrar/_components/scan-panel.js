@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useState } from "react";
-import QrScanner from "../_components/qr-scanner.js";
-import { Notice, PageHeader } from "../_components/ui.js";
-import { api } from "../_components/useApi.js";
+import QrScanner from "./qr-scanner.js";
+import { Notice } from "./ui.js";
+import { api } from "./useApi.js";
 import styles from "../features.module.css";
 
-export default function ScanReturnPage() {
+export default function ScanPanel() {
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState("");
   const [item, setItem] = useState();
@@ -44,8 +44,6 @@ export default function ScanReturnPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader eyebrow="Returns" title="Scan return" text="Scan the QR code on the item, check it, then confirm you received it." />
-
       <section className={`${styles.card} ${styles.stack}`}>
         <div className={styles.buttons}>
           <button type="button" className={scanning ? styles.secondary : styles.primary} onClick={() => { setScanning(!scanning); setMessage(undefined); setError(undefined); }}>

@@ -1,18 +1,20 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
+import LabelsPanel from "../_components/labels-panel.js";
+import ScanPanel from "../_components/scan-panel.js";
 import { Notice, PageHeader } from "../_components/ui.js";
 import { api, useApi } from "../_components/useApi.js";
 import styles from "../features.module.css";
 
-export default function EquipmentRequestsPage() {
+function Requests({ onScan }) {
   const { data, error, reload } = useApi("equipment");
   const [actionError, setActionError] = useState();
   const [busyId, setBusyId] = useState();
 
   async function decide(id, action) {
-    const note = action === "reject" ? window.prompt("Reason for rejecting?")?.trim() : undefined;
-    if (action === "reject" && !note) return;
+    const needsReason = action === "reject" || action === "cancel";
+    const note = needsReason ? window.prompt(`Reason to ${action}?`)?.trim() : undefined;
+    if (needsReason && !note) return;
     setBusyId(id);
     setActionError(undefined);
     try {
@@ -26,8 +28,7 @@ export default function EquipmentRequestsPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <PageHeader eyebrow="Resources" title="Equipment bookings" text="Approve requests, hand items over and track returns." />
+    <>
       <Notice error={error ?? actionError} loading={!data && !error} />
       <div className={styles.card}>
         <div className={styles.tableWrap}>
@@ -48,9 +49,12 @@ export default function EquipmentRequestsPage() {
                   <td><span className={styles.badge}>{r.status}</span></td>
                   <td>
                     {r.status === "APPROVED" && (
-                      <button type="button" className={styles.primary} disabled={busyId === r.id} onClick={() => decide(r.id, "handover")}>Hand over</button>
+                      <div className={styles.buttons}>
+                        <button type="button" className={styles.primary} disabled={busyId === r.id} onClick={() => decide(r.id, "handover")}>Hand over</button>
+                        <button type="button" className={styles.secondary} disabled={busyId === r.id} onClick={() => decide(r.id, "cancel")}>Cancel</button>
+                      </div>
                     )}
-                    {r.status === "BORROWED" && <Link className={styles.secondaryLink} href="/registrar/scan">Scan return</Link>}
+                    {r.status === "BORROWED" && <button type="button" className={styles.secondary} onClick={onScan}>Scan return</button>}
                     {r.status === "PENDING" && (
                       <div className={styles.buttons}>
                         <button type="button" className={styles.primary} disabled={busyId === r.id} onClick={() => decide(r.id, "approve")}>Approve</button>
@@ -65,6 +69,32 @@ export default function EquipmentRequestsPage() {
         </div>
         <Notice empty={data?.length === 0 ? "No equipment requests yet." : undefined} />
       </div>
+    </>
+  );
+}
+
+const TABS = [
+  ["requests", "Booking requests"],
+  ["scan", "Scan return"],
+  ["labels", "QR labels and stock"],
+];
+
+export default function EquipmentBookingsPage() {
+  const [tab, setTab] = useState("requests");
+
+  return (
+    <div className={styles.page}>
+      <PageHeader eyebrow="Resources" title="Equipment bookings" text="Decide requests, hand items over, scan returns and print QR labels." />
+      <div className={styles.buttons}>
+        {TABS.map(([key, label]) => (
+          <button type="button" key={key} aria-pressed={tab === key} className={tab === key ? styles.primary : styles.secondary} onClick={() => setTab(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "requests" && <Requests onScan={() => setTab("scan")} />}
+      {tab === "scan" && <ScanPanel />}
+      {tab === "labels" && <LabelsPanel />}
     </div>
   );
 }

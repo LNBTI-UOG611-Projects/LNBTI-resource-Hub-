@@ -1,6 +1,5 @@
 "use client";
 import { BarElement, CategoryScale, Chart, LinearScale, Tooltip } from "chart.js";
-import Link from "next/link";
 import { Bar } from "react-chartjs-2";
 import { Notice, PageHeader } from "../_components/ui.js";
 import { useApi } from "../_components/useApi.js";
@@ -59,17 +58,6 @@ export default function RegistrarDashboardPage() {
                 <strong className={styles.statValue}>{value}</strong>
               </article>
             ))}
-          </section>
-
-          <section className={`${styles.card} ${styles.row}`}>
-            <div>
-              <h2>Equipment QR</h2>
-              <p className={styles.muted}>Scan an item to confirm it has been returned, or print QR labels.</p>
-            </div>
-            <div className={styles.buttons}>
-              <Link className={`${styles.primary} ${styles.action}`} href="/registrar/scan">Scan return</Link>
-              <Link className={`${styles.secondary} ${styles.action}`} href="/registrar/labels">QR labels</Link>
-            </div>
           </section>
 
           <section className={styles.twoColumns}>

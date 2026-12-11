@@ -97,7 +97,7 @@ export async function POST(request) {
       ? "/dashboard"
       : roles.includes(FACILITY_OFFICER_ROLE_NAME)
         ? "/facility-dashboard"
-        : roles.includes("Registrar") ? "/registrar/dashboard" : "/dashboard";
+        : roles.includes("HOD") ? "/hod/dashboard" : roles.includes("Registrar") ? "/registrar/dashboard" : "/dashboard";
 
     await createSession(user.id);
     return NextResponse.json({

@@ -25,7 +25,7 @@ export default async function AdminLayout({ children }) {
   // 4. Render admin interface
   return (
     <div className={styles.adminLayout}>
-      <Sidebar />
+      <Sidebar user={user} />
 
       <div className={styles.mainArea}>
         <AdminHeader user={user} />

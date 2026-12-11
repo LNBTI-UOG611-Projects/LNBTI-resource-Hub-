@@ -1,6 +1,6 @@
 // app/api/student/room-status/route.js
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma"; // Adjust import based on your actual prisma client location
+import { prisma } from "../../../lib/prisma.js";
 
 export async function GET(request) {
   try {

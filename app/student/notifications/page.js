@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -34,75 +35,16 @@ function Icon({ name, size = 20 }) {
     calendar: <><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></>,
     clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
     info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></>,
-    trash: <><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></>,
   };
 
   return <svg {...common}>{paths[name] || null}</svg>;
 }
 
-const initialNotifications = [
-  {
-    id: 1,
-    category: "room",
-    title: "Room request submitted",
-    message: "Your room request has been submitted successfully and is waiting for review.",
-    time: "Today",
-    date: "10 December 2026",
-    read: false,
-    status: "Submitted",
-    link: "/student/rooms",
-  },
-  {
-    id: 2,
-    category: "room",
-    title: "Room request is under review",
-    message: "Your room request is currently waiting for the relevant department's review.",
-    time: "Yesterday",
-    date: "9 December 2026",
-    read: false,
-    status: "Pending",
-    link: "/student/rooms",
-  },
-  {
-    id: 3,
-    category: "resource",
-    title: "Resource request received",
-    message: "Your resource borrowing request has been received successfully.",
-    time: "2 days ago",
-    date: "8 December 2026",
-    read: true,
-    status: "Received",
-    link: "/student/resources",
-  },
-  {
-    id: 4,
-    category: "issue",
-    title: "Issue report submitted",
-    message: "Your campus issue report has been recorded.",
-    time: "3 days ago",
-    date: "7 December 2026",
-    read: true,
-    status: "Submitted",
-    link: "/student/issues",
-  },
-  {
-    id: 5,
-    category: "room",
-    title: "Room allocation information",
-    message: "When a room allocation is confirmed, its details will appear here.",
-    time: "Earlier",
-    date: "5 December 2026",
-    read: true,
-    status: "Information",
-    link: "/student/rooms",
-  },
-];
-
-const categoryInfo = {
-  room: { label: "Room Request", icon: "door" },
-  resource: { label: "Resource", icon: "box" },
-  issue: { label: "Issue Report", icon: "wrench" },
-  system: { label: "System", icon: "info" },
+const notificationTypeInfo = {
+  INFO: { label: "Information", icon: "info", style: "system" },
+  SUCCESS: { label: "Success", icon: "check", style: "resource" },
+  WARNING: { label: "Warning", icon: "bell", style: "issue" },
+  ERROR: { label: "Error", icon: "info", style: "room" },
 };
 
 const mainNavigation = [
@@ -117,16 +59,71 @@ const accountNavigation = [
   { label: "My Profile", href: "/student/profile", icon: "user" },
 ];
 
+const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+function formatNotification(notification) {
+  const date = new Date(notification.createdAt);
+
+  return {
+    ...notification,
+    read: notification.isRead,
+    time: timeFormatter.format(date),
+    date: dateFormatter.format(date),
+    status: notification.isRead ? "Read" : "Unread",
+    typeInfo:
+      notificationTypeInfo[notification.type] ||
+      notificationTypeInfo.INFO,
+  };
+}
+
 export default function StudentNotificationsPage() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [actionError, setActionError] = useState("");
+  const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState("all");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
+  const [markingAll, setMarkingAll] = useState(false);
+
+  async function loadNotifications() {
+    const response = await fetch("/api/student/notifications", {
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (response.status === 401) {
+      window.location.href = "/";
+      return;
+    }
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || data.message || "Unable to load notifications.");
+    }
+
+    setNotifications(
+      (data.notifications || []).map(formatNotification)
+    );
+  }
 
   useEffect(() => {
+    let active = true;
+
     async function loadUser() {
       try {
         const response = await fetch("/api/auth/me", {
@@ -153,19 +150,27 @@ export default function StudentNotificationsPage() {
         );
 
         if (!isStudent) {
-          setError("You do not have permission to access this page.");
-          return;
+          throw new Error("You do not have permission to access this page.");
         }
 
+        if (!active) return;
+
         setUser(data.user);
+        await loadNotifications();
       } catch (err) {
-        setError(err.message || "Something went wrong.");
+        if (active) {
+          setError(err.message || "Something went wrong.");
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     loadUser();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const unreadCount = useMemo(
@@ -187,18 +192,72 @@ export default function StudentNotificationsPage() {
     return notifications;
   }, [notifications, filter]);
 
-  function markAsRead(id) {
-    setNotifications((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, read: true } : item
-      )
-    );
+  async function markAsRead(id) {
+    if (updatingId || markingAll) return;
+
+    setUpdatingId(id);
+    setActionError("");
+
+    try {
+      const response = await fetch("/api/student/notifications", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Unable to update notification.");
+      }
+
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === id
+            ? { ...item, read: true, status: "Read" }
+            : item
+        )
+      );
+    } catch (err) {
+      setActionError(err.message || "Unable to update notification.");
+    } finally {
+      setUpdatingId(null);
+    }
   }
 
-  function markAllAsRead() {
-    setNotifications((current) =>
-      current.map((item) => ({ ...item, read: true }))
-    );
+  async function markAllAsRead() {
+    if (unreadCount === 0 || markingAll || updatingId) return;
+
+    setMarkingAll(true);
+    setActionError("");
+
+    try {
+      const response = await fetch("/api/student/notifications", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Unable to update notifications.");
+      }
+
+      setNotifications((current) =>
+        current.map((item) => ({
+          ...item,
+          read: true,
+          status: "Read",
+        }))
+      );
+    } catch (err) {
+      setActionError(err.message || "Unable to update notifications.");
+    } finally {
+      setMarkingAll(false);
+    }
   }
 
   function handleLogout() {
@@ -301,7 +360,11 @@ export default function StudentNotificationsPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={item.href === "/student/notifications" ? styles.activeLink : styles.navLink}
+                className={
+                  item.href === "/student/notifications"
+                    ? styles.activeLink
+                    : styles.navLink
+                }
                 title={sidebarCollapsed ? item.label : undefined}
                 onClick={() => setMobileMenu(false)}
               >
@@ -309,6 +372,7 @@ export default function StudentNotificationsPage() {
                   <Icon name={item.icon} size={18} />
                 </span>
                 <span className={styles.navText}>{item.label}</span>
+
                 {item.href === "/student/notifications" && unreadCount > 0 && (
                   <span className={styles.sidebarBadge}>{unreadCount}</span>
                 )}
@@ -370,8 +434,7 @@ export default function StudentNotificationsPage() {
             <span className={styles.eyebrow}>STUDENT WORKSPACE</span>
             <h2>Stay up to date</h2>
             <p>
-              View updates about your room requests, resource borrowing,
-              and campus issue reports.
+              View important updates and messages from CampusFlow.
             </p>
           </div>
 
@@ -429,12 +492,18 @@ export default function StudentNotificationsPage() {
             <button
               className={styles.markAllButton}
               onClick={markAllAsRead}
-              disabled={unreadCount === 0}
+              disabled={unreadCount === 0 || markingAll || !!updatingId}
             >
               <Icon name="checkAll" size={16} />
-              Mark all as read
+              {markingAll ? "Updating..." : "Mark all as read"}
             </button>
           </div>
+
+          {actionError && (
+            <div className={styles.errorScreen} role="alert">
+              <p>{actionError}</p>
+            </div>
+          )}
 
           <div className={styles.filterBar}>
             <div className={styles.filterTabs}>
@@ -473,6 +542,7 @@ export default function StudentNotificationsPage() {
                     ? "You have not read any notifications yet."
                     : "You don't have any notifications yet."}
                 </p>
+
                 {filter !== "all" && (
                   <button onClick={() => setFilter("all")}>
                     View all notifications
@@ -481,8 +551,7 @@ export default function StudentNotificationsPage() {
               </div>
             ) : (
               filteredNotifications.map((notification) => {
-                const category =
-                  categoryInfo[notification.category] || categoryInfo.system;
+                const typeInfo = notification.typeInfo;
 
                 return (
                   <article
@@ -491,8 +560,12 @@ export default function StudentNotificationsPage() {
                       !notification.read ? styles.unreadCard : ""
                     }`}
                   >
-                    <div className={`${styles.notificationIcon} ${styles[notification.category] || styles.system}`}>
-                      <Icon name={category.icon} size={21} />
+                    <div
+                      className={`${styles.notificationIcon} ${
+                        styles[typeInfo.style] || styles.system
+                      }`}
+                    >
+                      <Icon name={typeInfo.icon} size={21} />
                     </div>
 
                     <div className={styles.notificationContent}>
@@ -503,6 +576,7 @@ export default function StudentNotificationsPage() {
                           )}
                           <h3>{notification.title}</h3>
                         </div>
+
                         <span className={styles.notificationTime}>
                           <Icon name="clock" size={13} />
                           {notification.time}
@@ -513,34 +587,37 @@ export default function StudentNotificationsPage() {
 
                       <div className={styles.notificationMeta}>
                         <span className={styles.categoryTag}>
-                          {category.label}
+                          {typeInfo.label}
                         </span>
+
                         <span className={styles.statusTag}>
                           {notification.status}
                         </span>
+
                         <span className={styles.dateLabel}>
                           {notification.date}
                         </span>
                       </div>
 
                       <div className={styles.notificationActions}>
-                        <Link
-                          href={notification.link}
-                          className={styles.viewLink}
-                          onClick={() => markAsRead(notification.id)}
-                        >
-                          View details
-                          <Icon name="arrowRight" size={14} />
-                        </Link>
-
                         {!notification.read && (
                           <button
                             className={styles.markReadButton}
                             onClick={() => markAsRead(notification.id)}
+                            disabled={updatingId === notification.id || markingAll}
                           >
                             <Icon name="check" size={14} />
-                            Mark as read
+                            {updatingId === notification.id
+                              ? "Updating..."
+                              : "Mark as read"}
                           </button>
+                        )}
+
+                        {notification.read && (
+                          <span className={styles.viewLink}>
+                            <Icon name="check" size={14} />
+                            Read
+                          </span>
                         )}
                       </div>
                     </div>
@@ -550,15 +627,6 @@ export default function StudentNotificationsPage() {
             )}
           </div>
         </section>
-
-        <div className={styles.demoNotice}>
-          <Icon name="info" size={17} />
-          <p>
-            These are sample notifications for the current interface.
-            Real request updates will be connected to the notification
-            database when the workflow integration is ready.
-          </p>
-        </div>
 
         <footer className={styles.footer}>
           © 2026 LNBTI CampusFlow. All rights reserved.

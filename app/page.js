@@ -63,7 +63,10 @@ export default function SignInPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Sign in failed.");
-      router.push(result.redirectTo === "/facility-dashboard" ? "/facility-dashboard" : "/dashboard");
+      const redirectTo = ["/registrar/dashboard", "/facility-dashboard"].includes(result.redirectTo)
+        ? result.redirectTo
+        : "/dashboard";
+      router.push(redirectTo);
     } catch (error) {
       setAuthError(error.message || "Sign in is temporarily unavailable.");
     } finally {

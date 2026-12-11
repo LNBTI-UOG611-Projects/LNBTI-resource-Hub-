@@ -30,3 +30,7 @@
 .photo, .noPhoto { width: 100%; height: 140px; border-radius: 10px; background: #f6f4f9; }
 .photo { object-fit: contain; }
 .noPhoto { display: grid; place-items: center; color: #9993a1; font-size: 12px; }
+
+.roomForm { display: flex; max-width: 520px; flex-direction: column; gap: 12px; margin: 24px 0; padding: 20px; border: 1px solid #e6e3eb; border-radius: 16px; background: #fff; }
+.roomForm label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; }
+.roomForm input, .roomForm select, .roomForm textarea { padding: 9px 10px; border: 1px solid #ddd8e4; border-radius: 7px; background: #fff; color: inherit; font: inherit; font-weight: 400; }

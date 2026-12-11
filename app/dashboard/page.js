@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const user = await getAuthenticatedUser();
   if (!user) redirect("/");
+  if (user.roles.includes("HOD")) redirect("/hod/dashboard");
   if (user.roles.includes("Registrar")) redirect("/registrar/dashboard");
 
   return (
@@ -20,6 +21,7 @@ export default async function DashboardPage() {
         <LogoutButton />
       </header>
       {user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/equipment">Borrow equipment &rarr;</a></p>}
+      {user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/rooms">Request a room &rarr;</a></p>}
       <section className={styles.profile} aria-labelledby="profile-heading">
         <h2 id="profile-heading">Account</h2>
         <dl>

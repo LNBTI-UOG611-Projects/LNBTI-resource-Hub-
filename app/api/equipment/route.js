@@ -1,5 +1,6 @@
 import { prisma } from "../../../lib/prisma.js";
 import { HttpError, roleRoute } from "../../../lib/registrar/api.js";
+import { groupName, imageUrls } from "../../../lib/registrar/equipment.js";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,10 @@ export const GET = roleRoute(BORROWERS, async ({ userId }) => {
   ]);
 
   const stock = new Map();
-  for (const { name, status } of units) {
-    const row = stock.get(name) ?? { name, total: 0, available: 0 };
+  const photos = await imageUrls();
+  for (const { name: unitName, status } of units) {
+    const name = groupName(unitName);
+    const row = stock.get(name) ?? { name, total: 0, available: 0, photo: photos.get(name) ?? null };
     row.total += 1;
     if (status === "AVAILABLE") row.available += 1;
     stock.set(name, row);
@@ -30,7 +33,7 @@ export const GET = roleRoute(BORROWERS, async ({ userId }) => {
     equipment: [...stock.values()].sort((a, b) => a.name.localeCompare(b.name)),
     requests: requests.map((r) => ({
       id: r.id.toString(),
-      name: r.items[0]?.resource.name ?? "Equipment",
+      name: groupName(r.items[0]?.resource.name ?? "Equipment"),
       quantity: r.items.length,
       from: format.format(r.requestedFrom),
       due: format.format(r.dueAt),
@@ -56,11 +59,11 @@ export const POST = roleRoute(BORROWERS, async ({ request, userId }) => {
   if (Number.isNaN(from.getTime()) || Number.isNaN(due.getTime())) throw new HttpError(400, "Enter both dates.");
   if (due <= from || due <= new Date()) throw new HttpError(400, "The return time must be later than the start and in the future.");
 
-  const units = await prisma.resource.findMany({
-    where: { name, status: "AVAILABLE" },
+  const matches = await prisma.resource.findMany({
+    where: { name: { startsWith: name }, status: "AVAILABLE" },
     orderBy: { assetTag: "asc" },
-    take: quantity,
   });
+  const units = matches.filter((unit) => groupName(unit.name) === name).slice(0, quantity);
   if (units.length < quantity) throw new HttpError(409, `Only ${units.length} available.`);
 
   await prisma.resourceRequest.create({

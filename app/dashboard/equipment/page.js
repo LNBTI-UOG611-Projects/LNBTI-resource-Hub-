@@ -89,6 +89,12 @@ export default function BorrowEquipmentPage() {
       <section className={styles.grid} aria-label="Equipment">
         {data?.equipment.map((item) => (
           <button type="button" key={item.name} className={styles.item} disabled={item.available === 0} onClick={() => open(item)}>
+            {item.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className={styles.photo} src={item.photo} alt="" />
+            ) : (
+              <span className={styles.noPhoto}>No photo</span>
+            )}
             <strong>{item.name}</strong>
             <span className={styles.count}>{item.available}</span>
             <span className={styles.muted}>available of {item.total}</span>

@@ -27,3 +27,6 @@
 .error, .success { margin: 12px 0 0; padding: 10px 12px; border-radius: 7px; font-size: 13px; }
 .error { background: #fdecea; color: #a8322d; }
 .success { background: #e7f6ee; color: #1f7a4d; }
+.photo, .noPhoto { width: 100%; height: 140px; border-radius: 10px; background: #f6f4f9; }
+.photo { object-fit: contain; }
+.noPhoto { display: grid; place-items: center; color: #9993a1; font-size: 12px; }

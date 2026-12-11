@@ -1,5 +1,6 @@
 import { prisma } from "../../../../../lib/prisma.js";
 import { HttpError, parseId, readDecision, registrarRoute } from "../../../../../lib/registrar/api.js";
+import { groupName } from "../../../../../lib/registrar/equipment.js";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,14 @@ async function reserve(tx, current) {
   if (current.dueAt <= new Date()) throw new HttpError(409, "The return time for this request has already passed.");
 
   for (const item of current.items) {
-    const name = item.resource.name;
-    // Lock every unit with this name, so two approvals cannot take the same one.
-    await tx.$queryRaw`SELECT id FROM resources WHERE name = ${name} ORDER BY id FOR UPDATE`;
-    const free = await tx.resource.findMany({ where: { name, status: "AVAILABLE" }, orderBy: { assetTag: "asc" } });
+    const name = groupName(item.resource.name);
+    // Lock every unit of this equipment, so two approvals cannot take the same one.
+    await tx.$queryRaw`SELECT id FROM resources WHERE name = ${name} OR name LIKE ${`${name} %`} ORDER BY id FOR UPDATE`;
+    const matches = await tx.resource.findMany({
+      where: { name: { startsWith: name }, status: "AVAILABLE" },
+      orderBy: { assetTag: "asc" },
+    });
+    const free = matches.filter((r) => groupName(r.name) === name);
     const unit = free.find((r) => r.id === item.resourceId) ?? free[0];
     if (!unit) throw new HttpError(409, `Not enough ${name} available.`);
 

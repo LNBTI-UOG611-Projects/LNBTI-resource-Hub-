@@ -12,13 +12,13 @@ Open [http://localhost:3000](http://localhost:3000). Docker installs the npm dep
 
 The proposed solution, LNBTI Help-Desk, is a centralized and responsive web-based system 
 for campus resource allocation and issue management. It will provide a common platform 
-through which students, lecturers, Heads of Departments, the Registrar, campus administrators, 
+through which students, lecturers, Heads of Departments, campus administrators,
 facilities officers, and system administrators can perform their respective activities according to 
 their assigned permissions. 
 The room booking and allocation module will allow students and lecturers to submit room 
 requests by providing the purpose, date, time, and other required details. The request will first 
 be forwarded to the relevant Head of Department for approval. Once approved, it will be 
-forwarded to the Registrar, who will be responsible for allocating the room. The system will 
+forwarded to campus administrators for room allocation. The system will
 also support special room requests when a particular lecture room or hall is required for a 
 justified reason. Subject to approval and room availability, the system will prioritize the special 
 request and, where necessary, arrange an alternative room for users affected by the reallocation. 

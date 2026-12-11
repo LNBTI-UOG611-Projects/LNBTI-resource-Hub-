@@ -9,32 +9,94 @@ import { prisma } from "../../../../lib/prisma.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^\+?[\d\s().-]{7,30}$/;
-const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{10,72}$/;
+const passwordPattern =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{10,72}$/;
 
-export async function POST(request) {
-  const originError = sameOriginFailure(request);
-  if (originError) return originError;
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 16_384) {
-    return NextResponse.json(
-      { error: "Registration request is too large." },
-      { status: 413 },
-    );
+class RequestBodyTooLargeError extends Error {}
+
+async function readJsonBody(request) {
+  const reader = request.body?.getReader();
+
+  if (!reader) {
+    throw new SyntaxError("Request body is empty.");
   }
 
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+        try {
+          await reader.cancel();
+        } catch {}
+
+        throw new RequestBodyTooLargeError();
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(body)
+  );
+}
+
+export async function POST(request) {
+  // Check request origin
+  const originError = sameOriginFailure(request);
+
+  if (originError) {
+    return originError;
+  }
+
+  // Read request body safely
   let payload;
 
   try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    payload = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json(
+        { error: "Registration request is too large." },
+        { status: 413 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "Invalid request." },
+      { status: 400 }
+    );
   }
 
+  // Validate request body
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request." },
+      { status: 400 }
+    );
   }
 
+  // Extract form values
   const fullName =
     typeof payload.fullName === "string" ? payload.fullName.trim() : "";
   const email =
@@ -51,27 +113,31 @@ export async function POST(request) {
       : "";
   const roleName = typeof payload.role === "string" ? payload.role : "";
 
+  // Validate full name
   if (!fullName || fullName.length > 150) {
     return NextResponse.json(
       { error: "Enter your full name." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
+  // Validate email
   if (!emailPattern.test(email) || email.length > 255) {
     return NextResponse.json(
       { error: "Enter a valid email address." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
+  // Validate phone
   if (!phonePattern.test(phone)) {
     return NextResponse.json(
       { error: "Enter a valid phone number." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
+  // Validate password
   if (
     !passwordPattern.test(password) ||
     Buffer.byteLength(password, "utf8") > 72
@@ -81,34 +147,59 @@ export async function POST(request) {
         error:
           "Use 10-72 characters with uppercase, lowercase, a number, and a symbol.",
       },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
+  // Confirm password
   if (password !== confirmPassword) {
     return NextResponse.json(
       { error: "Passwords do not match." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
+  // Check terms acceptance
   if (payload.termsAccepted !== true) {
     return NextResponse.json(
       { error: "Accept the Terms and Conditions to continue." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
+  // Validate registration role
   if (!PUBLIC_REGISTRATION_ROLES.includes(roleName)) {
     return NextResponse.json(
       { error: "Select an available registration role." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
   try {
+    // Check existing email
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: "An account with that email already exists." },
+        { status: 409 }
+      );
+    }
+
+    // Hash password
     const passwordHash = await bcrypt.hash(password, 12);
 
+    // All registrations require System Manager approval
     await prisma.user.create({
       data: {
         fullName,
@@ -131,20 +222,20 @@ export async function POST(request) {
         message:
           "Registration submitted successfully. Your account is pending approval by the System Manager.",
       },
-      { status: 202 },
+      { status: 202 }
     );
   } catch (error) {
     if (error?.code === "P2002") {
       return NextResponse.json(
         { error: "An account with that email already exists." },
-        { status: 409 },
+        { status: 409 }
       );
     }
 
     if (error?.code === "P2025") {
       return NextResponse.json(
         { error: "Registration is temporarily unavailable." },
-        { status: 503 },
+        { status: 503 }
       );
     }
 
@@ -154,7 +245,7 @@ export async function POST(request) {
 
     return NextResponse.json(
       { error: "Registration could not be completed. Please try again." },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

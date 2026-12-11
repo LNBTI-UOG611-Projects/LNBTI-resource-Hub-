@@ -626,4 +626,18 @@ enum NotificationType {
 
   @@map("notification_type")
 }
+
+model TimetableFile {
+  studyYear    Int?     @map("study_year")
+  semester     Int?
+  batch        String?  @db.VarChar(50)
+  id           BigInt   @id @default(autoincrement())
+  title        String   @db.VarChar(150)
+  filename     String   @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  data         Bytes
+  uploadedById BigInt   @map("uploaded_by_id")
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("timetable_files")
 }

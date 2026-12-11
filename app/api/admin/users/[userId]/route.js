@@ -174,7 +174,55 @@ export async function PATCH(request, { params }) {
       }
     }
 
-    const updatedUser = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      let rolesToAssign = roleIds;
+      let approvalAutoApproved = false;
+
+      // Automatically approve a pending request when activating the user.
+      if (status === "ACTIVE") {
+        const pendingApproval =
+          await tx.roleApprovalRequest.findUnique({
+            where: { userId: targetId },
+            select: {
+              id: true,
+              requestedRoleId: true,
+              status: true,
+            },
+          });
+
+        if (pendingApproval?.status === "PENDING") {
+          // Preserve the normal approval route's self-approval protection.
+          if (targetId.toString() === user.id) {
+            const error = new Error("SELF_APPROVAL");
+            error.code = "SELF_APPROVAL";
+            throw error;
+          }
+
+          const reviewedAt = new Date();
+
+          const claimed = await tx.roleApprovalRequest.updateMany({
+            where: {
+              id: pendingApproval.id,
+              status: "PENDING",
+            },
+            data: {
+              status: "APPROVED",
+              reviewerId: BigInt(user.id),
+              reviewedAt,
+            },
+          });
+
+          if (claimed.count === 1) {
+            // Keep the originally requested role as well as selected roles.
+            rolesToAssign = [
+              ...new Set([...roleIds, pendingApproval.requestedRoleId]),
+            ];
+
+            approvalAutoApproved = true;
+          }
+        }
+      }
+
       const updated = await tx.user.update({
         where: { id: targetId },
         data: {
@@ -190,26 +238,36 @@ export async function PATCH(request, { params }) {
       });
 
       await tx.userRole.createMany({
-        data: roleIds.map((roleId) => ({
+        data: rolesToAssign.map((roleId) => ({
           userId: targetId,
           roleId,
           assignedBy: BigInt(user.id),
         })),
       });
 
-      return updated;
+      return { updated, approvalAutoApproved };
     });
 
     return NextResponse.json({
-      message: "User updated successfully.",
+      message: result.approvalAutoApproved
+        ? "User updated and approval request automatically approved."
+        : "User updated successfully.",
+      approvalAutoApproved: result.approvalAutoApproved,
       user: {
-        id: updatedUser.id.toString(),
-        fullName: updatedUser.fullName,
-        email: updatedUser.email,
-        status: updatedUser.status,
+        id: result.updated.id.toString(),
+        fullName: result.updated.fullName,
+        email: result.updated.email,
+        status: result.updated.status,
       },
     });
   } catch (error) {
+    if (error.code === "SELF_APPROVAL") {
+      return NextResponse.json(
+        { error: "You cannot approve your own request." },
+        { status: 403 }
+      );
+    }
+
     if (error.code === "P2002") {
       return NextResponse.json(
         { error: "An account with this email already exists." },

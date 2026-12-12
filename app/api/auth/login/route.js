@@ -169,7 +169,7 @@ export async function POST(request) {
         String(SYSTEM_MANAGER_ROLE_NAME).toUpperCase()
       )
     ) {
-      redirectTo = "/dashboard";
+      redirectTo = "/admin";
     } else if (
       normalizedRoles.includes(
         String(FACILITY_OFFICER_ROLE_NAME).toUpperCase()

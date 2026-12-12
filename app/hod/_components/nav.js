@@ -6,6 +6,7 @@ import shared from "../../registrar/registrar.module.css";
 const LINKS = [
   { href: "/hod/dashboard", label: "Dashboard" },
   { href: "/hod/requests", label: "Room requests" },
+  { href: "/hod/timetables", label: "Timetables" },
 ];
 
 export default function HodNav() {

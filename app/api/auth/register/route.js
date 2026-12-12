@@ -3,9 +3,7 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { sameOriginFailure } from "../../../../lib/auth/authorization.js";
 import {
-  PRIVILEGED_REGISTRATION_ROLES,
   PUBLIC_REGISTRATION_ROLES,
-  STUDENT_ROLE_NAME,
 } from "../../../../lib/auth/roles.js";
 import { prisma } from "../../../../lib/prisma.js";
 
@@ -91,11 +89,7 @@ export async function POST(request) {
   }
 
   // Validate request body
-  if (
-    !payload ||
-    typeof payload !== "object" ||
-    Array.isArray(payload)
-  ) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return NextResponse.json(
       { error: "Invalid request." },
       { status: 400 }
@@ -104,34 +98,20 @@ export async function POST(request) {
 
   // Extract form values
   const fullName =
-    typeof payload.fullName === "string"
-      ? payload.fullName.trim()
-      : "";
-
+    typeof payload.fullName === "string" ? payload.fullName.trim() : "";
   const email =
     typeof payload.email === "string"
       ? payload.email.trim().toLowerCase()
       : "";
-
   const phone =
-    typeof payload.phone === "string"
-      ? payload.phone.trim()
-      : "";
-
+    typeof payload.phone === "string" ? payload.phone.trim() : "";
   const password =
-    typeof payload.password === "string"
-      ? payload.password
-      : "";
-
+    typeof payload.password === "string" ? payload.password : "";
   const confirmPassword =
     typeof payload.confirmPassword === "string"
       ? payload.confirmPassword
       : "";
-
-  const roleName =
-    typeof payload.role === "string"
-      ? payload.role
-      : "";
+  const roleName = typeof payload.role === "string" ? payload.role : "";
 
   // Validate full name
   if (!fullName || fullName.length > 150) {
@@ -182,9 +162,7 @@ export async function POST(request) {
   // Check terms acceptance
   if (payload.termsAccepted !== true) {
     return NextResponse.json(
-      {
-        error: "Accept the Terms and Conditions to continue.",
-      },
+      { error: "Accept the Terms and Conditions to continue." },
       { status: 400 }
     );
   }
@@ -213,9 +191,7 @@ export async function POST(request) {
 
     if (existingUser) {
       return NextResponse.json(
-        {
-          error: "An account with that email already exists.",
-        },
+        { error: "An account with that email already exists." },
         { status: 409 }
       );
     }
@@ -223,88 +199,42 @@ export async function POST(request) {
     // Hash password
     const passwordHash = await bcrypt.hash(password, 12);
 
-    // STUDENT REGISTRATION
-    if (roleName === STUDENT_ROLE_NAME) {
-      await prisma.user.create({
-        data: {
-          fullName,
-          email,
-          phone,
-          passwordHash,
-          status: "ACTIVE",
-          userRoles: {
-            create: {
-              role: {
-                connect: {
-                  name: STUDENT_ROLE_NAME,
-                },
-              },
+    // All registrations require System Manager approval
+    await prisma.user.create({
+      data: {
+        fullName,
+        email,
+        phone,
+        passwordHash,
+        status: "INACTIVE",
+        roleApprovalRequest: {
+          create: {
+            requestedRole: {
+              connect: { name: roleName },
             },
           },
         },
-      });
-
-      return NextResponse.json(
-        {
-          message:
-            "Registration successful. You can now sign in.",
-        },
-        { status: 201 }
-      );
-    }
-
-    // PRIVILEGED ROLE REGISTRATION
-    if (PRIVILEGED_REGISTRATION_ROLES.includes(roleName)) {
-      await prisma.user.create({
-        data: {
-          fullName,
-          email,
-          phone,
-          passwordHash,
-          status: "INACTIVE",
-          roleApprovalRequest: {
-            create: {
-              requestedRole: {
-                connect: {
-                  name: roleName,
-                },
-              },
-            },
-          },
-        },
-      });
-
-      return NextResponse.json(
-        {
-          message:
-            "Your registration has been submitted successfully. Your account is pending approval by the System Administrator.",
-        },
-        { status: 202 }
-      );
-    }
+      },
+    });
 
     return NextResponse.json(
       {
-        error: "Select an available registration role.",
+        message:
+          "Registration submitted successfully. Your account is pending approval by the System Manager.",
       },
-      { status: 400 }
+      { status: 202 }
     );
-
   } catch (error) {
     if (error?.code === "P2002") {
       return NextResponse.json(
-        {
-          error: "An account with that email already exists.",
-        },
+        { error: "An account with that email already exists." },
         { status: 409 }
       );
     }
 
     if (error?.code === "P2025") {
       return NextResponse.json(
-        {
-          error: "Registration is temporarily unavailable.",
-        },
+        { error: "Registration is temporarily unavailable." },
         { status: 503 }
       );
     }
@@ -314,10 +244,7 @@ export async function POST(request) {
     });
 
     return NextResponse.json(
-      {
-        error:
-          "Registration could not be completed. Please try again.",
-      },
+      { error: "Registration could not be completed. Please try again." },
       { status: 500 }
     );
   }

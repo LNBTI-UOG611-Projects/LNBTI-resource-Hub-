@@ -34,3 +34,7 @@
 .roomForm { display: flex; max-width: 520px; flex-direction: column; gap: 12px; margin: 24px 0; padding: 20px; border: 1px solid #e6e3eb; border-radius: 16px; background: #fff; }
 .roomForm label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; }
 .roomForm input, .roomForm select, .roomForm textarea { padding: 9px 10px; border: 1px solid #ddd8e4; border-radius: 7px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+
+.choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 24px; }
+.choice { min-width: 130px; padding: 18px 22px; border: 1px solid #ddd8e4; border-radius: 12px; background: #fff; color: #43206f; font: inherit; font-weight: 700; cursor: pointer; }
+.chosen { border-color: #43206f; background: #43206f; color: #fff; }

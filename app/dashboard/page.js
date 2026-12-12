@@ -22,6 +22,7 @@ export default async function DashboardPage() {
       </header>
       {user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/equipment">Borrow equipment &rarr;</a></p>}
       {user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/rooms">Request a room &rarr;</a></p>}
+      {user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/timetables">View timetables &rarr;</a></p>}
       <section className={styles.profile} aria-labelledby="profile-heading">
         <h2 id="profile-heading">Account</h2>
         <dl>

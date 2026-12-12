@@ -27,3 +27,9 @@ edit(
   "<section className={styles.profile}",
   '{user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/rooms">Request a room &rarr;</a></p>}\n      <section className={styles.profile}',
 );
+edit(
+  "app/dashboard/page.js",
+  'href="/dashboard/timetables"',
+  "<section className={styles.profile}",
+  '{user.roles.some((r) => r === "Student" || r === "Lecturer") && <p><a href="/dashboard/timetables">View timetables &rarr;</a></p>}\n      <section className={styles.profile}',
+);

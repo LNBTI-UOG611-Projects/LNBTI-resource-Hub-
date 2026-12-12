@@ -642,3 +642,18 @@ model TimetableFile {
 
   @@map("timetable_files")
 }
+
+model RoomSchedule {
+  id        BigInt   @id @default(autoincrement())
+  roomId    BigInt   @map("room_id")
+  weekday   Int
+  startTime DateTime @map("start_time") @db.Time(6)
+  endTime   DateTime @map("end_time") @db.Time(6)
+  subject   String   @db.VarChar(150)
+  lecturer  String?  @db.VarChar(150)
+  batch     String?  @db.VarChar(100)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([roomId, weekday, startTime])
+  @@map("room_schedule")
+}

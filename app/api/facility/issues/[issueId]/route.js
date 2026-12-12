@@ -53,28 +53,66 @@ export async function POST(request, context) {
 
     const officerId = BigInt(user.id);
     const result = await prisma.$transaction(async (tx) => {
-      const assignment = await tx.issueAssignment.findFirst({
+      let assignment = await tx.issueAssignment.findFirst({
         where: { issueId, facilityOfficerId: officerId, endedAt: null },
         select: {
           id: true,
           issue: { select: { id: true, status: true } },
         },
       });
-      if (!assignment) return { error: "This issue is not assigned to your account.", statusCode: 404 };
-      if (!EDITABLE_STATUSES.includes(assignment.issue.status)) {
+      let currentStatus = assignment?.issue.status;
+      let newlyClaimed = false;
+
+      if (!assignment) {
+        if (status !== "ASSIGNED") {
+          return { error: "This issue is not assigned to your account.", statusCode: 404 };
+        }
+
+        const claimableIssue = await tx.issue.findFirst({
+          where: { id: issueId, status: "OPEN", assignments: { none: { endedAt: null } } },
+          select: { id: true },
+        });
+        if (!claimableIssue) {
+          return { error: "This issue is no longer available to claim.", statusCode: 409 };
+        }
+
+        const claimed = await tx.issue.updateMany({
+          where: { id: issueId, status: "OPEN", assignments: { none: { endedAt: null } } },
+          data: { status: "ASSIGNED", resolvedAt: null },
+        });
+        if (claimed.count !== 1) {
+          return { error: "Another Facility Officer claimed this issue. Refresh and try again.", statusCode: 409 };
+        }
+
+        assignment = await tx.issueAssignment.create({
+          data: {
+            issueId,
+            facilityOfficerId: officerId,
+            assignedById: officerId,
+            note: "Claimed from the shared unassigned issue queue.",
+          },
+          select: { id: true },
+        });
+        currentStatus = "OPEN";
+        newlyClaimed = true;
+      }
+
+      if (!EDITABLE_STATUSES.includes(currentStatus)) {
         return { error: "This issue is already closed and cannot be updated.", statusCode: 409 };
       }
-      if (!ALLOWED_TRANSITIONS[assignment.issue.status]?.includes(status)) {
+      if (!ALLOWED_TRANSITIONS[currentStatus]?.includes(status)) {
         return { error: "This repair status transition is not allowed. Refresh the issue and try again.", statusCode: 409 };
       }
 
       const now = new Date();
-      const changed = await tx.issue.updateMany({
-        where: { id: issueId, status: assignment.issue.status },
-        data: { status, resolvedAt: status === "RESOLVED" ? now : null },
-      });
-      if (changed.count !== 1) {
-        return { error: "This issue was updated by another user. Refresh and try again.", statusCode: 409 };
+      if (!newlyClaimed) {
+        const changed = await tx.issue.updateMany({
+          where: { id: issueId, status: currentStatus },
+          data: { status, resolvedAt: status === "RESOLVED" ? now : null },
+        });
+        if (changed.count !== 1) {
+          return { error: "This issue was updated by another user. Refresh and try again.", statusCode: 409 };
+        }
       }
       const entry = await tx.issueUpdate.create({
         data: {
@@ -89,13 +127,13 @@ export async function POST(request, context) {
       await tx.activityLog.create({
         data: {
           actorId: officerId,
-          action: status === "RESOLVED" ? "Completed repair" : "Updated repair status",
+          action: newlyClaimed ? "Claimed issue" : status === "RESOLVED" ? "Completed repair" : "Updated repair status",
           entityType: "ISSUE",
           entityId: issueId.toString(),
           details: { status, comment: entry.comment },
         },
       });
-      return { entry };
+      return { entry, newlyClaimed };
     });
 
     if (result.error) {
@@ -103,7 +141,11 @@ export async function POST(request, context) {
     }
 
     return NextResponse.json({
-      message: status === "RESOLVED" ? "Repair completion recorded." : "Repair status updated.",
+      message: result.newlyClaimed
+        ? "Issue claimed and assigned to you."
+        : status === "RESOLVED"
+          ? "Repair completion recorded."
+          : "Repair status updated.",
       update: {
         id: result.entry.id.toString(),
         status: result.entry.status,

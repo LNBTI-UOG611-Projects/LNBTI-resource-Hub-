@@ -36,7 +36,7 @@ function RequestFeedback({ message, error }) {
   return <p className={error ? styles.actionError : styles.actionSuccess} role={error ? "alert" : "status"}>{message}</p>;
 }
 
-function IssueCard({ issue }) {
+function IssueCard({ issue, canClaim = false }) {
   const router = useRouter();
   const [nextStatus, setNextStatus] = useState(issue.status === "OPEN" ? "ASSIGNED" : "IN_PROGRESS");
   const [comment, setComment] = useState("");
@@ -79,6 +79,28 @@ function IssueCard({ issue }) {
     }
   }
 
+  async function claimIssue() {
+    setBusy(true);
+    setMessage("");
+    setError(false);
+    try {
+      const response = await fetch(`/api/facility/issues/${issue.issueId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "ASSIGNED", comment: "Claimed from the shared unassigned issue queue." }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Issue could not be claimed.");
+      setMessage(result.message);
+      router.refresh();
+    } catch (claimError) {
+      setError(true);
+      setMessage(claimError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <article className={styles.issueCard} aria-busy={busy}>
       <div className={styles.issueCardHeader}>
@@ -100,7 +122,7 @@ function IssueCard({ issue }) {
         <p className={styles.issueDescription}>{issue.description}</p>
         <dl className={styles.issueMeta}>
           <div><dt>Location</dt><dd>{issue.location}</dd></div>
-          <div><dt>Reported by</dt><dd>{issue.requester}</dd></div>
+          <div><dt>Reported by</dt><dd>{issue.requester} ({issue.requesterEmail})</dd></div>
           <div><dt>Reported</dt><dd>{formatDate(issue.createdAt)}</dd></div>
           <div><dt>Assigned</dt><dd>{formatDate(issue.assignedAt)}</dd></div>
         </dl>
@@ -124,7 +146,13 @@ function IssueCard({ issue }) {
         </div>
       )}
 
-      {editable && (
+      {canClaim && (
+        <button className={styles.primaryAction} type="button" onClick={claimIssue} disabled={busy}>
+          {busy ? "Claiming…" : "Claim issue"}
+        </button>
+      )}
+
+      {editable && !canClaim && (
         <form className={styles.repairForm} onSubmit={submitUpdate}>
           <label>
             Repair status
@@ -243,7 +271,7 @@ function NotificationCard({ notification }) {
   );
 }
 
-export default function FacilityOperations({ issues, rooms, notifications, unreadNotificationCount, initialQuery = "" }) {
+export default function FacilityOperations({ issues, unassignedIssues, rooms, notifications, unreadNotificationCount, initialQuery = "" }) {
   const [query, setQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [completedQuery, setCompletedQuery] = useState("");
@@ -256,6 +284,10 @@ export default function FacilityOperations({ issues, rooms, notifications, unrea
     const matchesQuery = !normalized || [issue.title, issue.description, issue.location, issue.priority].some((value) => value.toLowerCase().includes(normalized));
     const matchesStatus = statusFilter === "ALL" || (statusFilter === "PENDING" && ["OPEN", "ASSIGNED"].includes(issue.status)) || issue.status === statusFilter;
     return matchesQuery && matchesStatus;
+  });
+  const filteredUnassignedIssues = unassignedIssues.filter((issue) => {
+    const matchesQuery = !normalized || [issue.title, issue.description, issue.location, issue.priority, issue.requester].some((value) => value.toLowerCase().includes(normalized));
+    return matchesQuery;
   });
   const normalizedCompletedQuery = completedQuery.trim().toLowerCase();
   const filteredCompletedIssues = completedIssues.filter((issue) => {
@@ -274,6 +306,13 @@ export default function FacilityOperations({ issues, rooms, notifications, unrea
         <div className={styles.issueFilters} id="repair-management">
           <label><span className={styles.visuallyHidden}>Search assigned issues</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, location or details" /></label>
           <label><span className={styles.visuallyHidden}>Filter issues by status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">All active</option><option value="PENDING">Pending</option><option value="IN_PROGRESS">In progress</option></select></label>
+        </div>
+        <div className={styles.unassignedQueue}>
+          <div className={styles.operationsHeader}>
+            <div><p className={styles.sectionEyebrow}>SHARED INBOX</p><h2>Unassigned issues</h2><p>Open issues are visible to all Facility Officers. Claim an issue to take ownership before updating its repair status.</p></div>
+            <span className={styles.queueCount}>{unassignedIssues.length} available</span>
+          </div>
+          {filteredUnassignedIssues.length ? <div className={styles.issueList}>{filteredUnassignedIssues.map((issue) => <IssueCard key={issue.assignmentId} issue={issue} canClaim />)}</div> : <p className={styles.emptyOperations}>{unassignedIssues.length ? "No unassigned issues match your search." : "There are no unassigned open issues."}</p>}
         </div>
         {filteredIssues.length ? <div className={styles.issueList}>{filteredIssues.map((issue) => <IssueCard key={issue.assignmentId} issue={issue} />)}</div> : <p className={styles.emptyOperations}>{activeIssues.length ? "No assigned issues match those filters." : "There are no active issues assigned to you."}</p>}
       </section>

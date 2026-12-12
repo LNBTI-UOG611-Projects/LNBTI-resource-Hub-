@@ -31,7 +31,7 @@
 .fail { margin: 10px 0 0; color: #b42318; font-size: 14px; white-space: pre-line; }
 .ok { margin: 10px 0 0; color: #1c5b38; font-size: 14px; }
 .sheet th:nth-child(1) { width: 36px; }
-.sheet th:nth-child(2) { width: 118px; }
-.sheet th:nth-child(3), .sheet th:nth-child(4) { width: 120px; }
-.sheet th:nth-child(6), .sheet th:nth-child(7) { width: 15%; }
-.sheet th:nth-child(8) { width: 48px; }
+.sheet th:nth-child(2), .sheet th:nth-child(3) { width: 130px; }
+.sheet th:nth-child(5), .sheet th:nth-child(6) { width: 18%; }
+.sheet th:nth-child(7) { width: 48px; }
+.dayCount { margin-left: 6px; opacity: 0.7; font-weight: 400; }

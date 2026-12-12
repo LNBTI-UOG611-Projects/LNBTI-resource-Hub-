@@ -4,6 +4,7 @@ import { clock, readTime } from "../../../../../lib/schedule/excel.js";
 
 export const dynamic = "force-dynamic";
 const MAX_ROWS = 200;
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /** Save the whole sheet of ONE lecture room (?room=ID). It replaces that room's lectures. An empty sheet clears the room. */
 export const PUT = roleRoute(["HOD"], async ({ request }) => {
@@ -17,20 +18,20 @@ export const PUT = roleRoute(["HOD"], async ({ request }) => {
 
   const errors = [];
   const rows = [];
-  body.rows.forEach((raw, index) => {
-    const number = index + 1;
+  body.rows.forEach((raw) => {
     const day = Number(raw?.day);
     const start = readTime(typeof raw?.start === "string" ? raw.start : "");
     const end = readTime(typeof raw?.end === "string" ? raw.end : "");
     const subject = typeof raw?.subject === "string" ? raw.subject.trim().slice(0, 150) : "";
     const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-    const problem = (message) => errors.length < 15 && errors.push(`Row ${number}: ${message}`);
+    const label = `${DAYS[day - 1] ?? "No day"} ${raw?.start || "?"}–${raw?.end || "?"} "${subject || "no subject"}"`;
+    const problem = (message) => errors.length < 15 && errors.push(`${label}: ${message}`);
 
     if (![1, 2, 3, 4, 5, 6, 7].includes(day)) problem("choose the day.");
     else if (start === null || end === null) problem("enter the start and end times.");
     else if (end <= start) problem("the end time must be after the start time.");
     else if (!subject) problem("enter the subject.");
-    else rows.push({ number, day, start, end, subject, lecturer: text(raw.lecturer, 150), batch: text(raw.batch, 100) });
+    else rows.push({ day, start, end, subject, lecturer: text(raw.lecturer, 150), batch: text(raw.batch, 100) });
   });
 
   if (errors.length === 0) {
@@ -38,7 +39,7 @@ export const PUT = roleRoute(["HOD"], async ({ request }) => {
     for (let i = 1; i < sorted.length; i++) {
       const [before, now] = [sorted[i - 1], sorted[i]];
       if (before.day === now.day && now.start < before.end) {
-        errors.push(`Row ${now.number} overlaps row ${before.number} (${clock(before.start)}–${clock(before.end)}).`);
+        errors.push(`${DAYS[now.day - 1]}: "${now.subject}" (${clock(now.start)}–${clock(now.end)}) overlaps "${before.subject}" (${clock(before.start)}–${clock(before.end)}).`);
         if (errors.length >= 15) break;
       }
     }

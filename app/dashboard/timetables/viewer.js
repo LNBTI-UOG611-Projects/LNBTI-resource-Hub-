@@ -31,26 +31,27 @@ function timeline(slots) {
   return items;
 }
 
-function todayIndex() {
+export function todayIndex() {
   const colombo = new Date(Date.now() + 5.5 * 3600e3);
   return (colombo.getUTCDay() + 6) % 7; // Monday = 0
 }
 
 /** Day tabs, the free slots and the lectures of one room. */
-export function DayView({ slots }) {
-  const [day, setDay] = useState(todayIndex() + 1);
+export function DayView({ slots, day: fixedDay }) {
+  const [chosen, setDay] = useState(todayIndex() + 1);
+  const day = fixedDay ?? chosen;
   const items = timeline(slots.filter((slot) => slot.day === day));
   const freeText = items.filter((i) => i.free).map((i) => `${clock(i.from)}–${clock(i.to)}`).join(", ");
 
   return (
     <>
-      <div className={styles.days}>
+      {fixedDay === undefined && <div className={styles.days}>
         {DAYS.map((name, index) => (
           <button type="button" key={name} aria-pressed={day === index + 1} className={`${styles.day} ${day === index + 1 ? styles.chosen : ""}`} onClick={() => setDay(index + 1)}>
             {name}
           </button>
         ))}
-      </div>
+      </div>}
       <div className={styles.panel}>
         <p className={styles.summary}>{freeText ? `Free on ${DAYS[day - 1]}: ${freeText}` : `Fully booked on ${DAYS[day - 1]}.`}</p>
         <ul className={styles.timeline}>

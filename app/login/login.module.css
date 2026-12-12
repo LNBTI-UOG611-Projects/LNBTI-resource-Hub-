@@ -1,3 +1,60 @@
+.loginPage :global(.form-heading) {
+  font-size: 14px;
+}
+
+.loginPage :global(.form-heading .eyebrow) {
+  font-size: 11px;
+}
+
+.loginPage :global(.form-heading h2) {
+  font-size: clamp(30px, 3.2vw, 38px);
+}
+
+.loginPage :global(.form-heading p) {
+  font-size: 14px;
+}
+
+.loginPage :global(.field-group label),
+.loginPage :global(.label-row label) {
+  font-size: 14px;
+}
+
+.loginPage :global(.field-group input) {
+  font-size: 14px;
+}
+
+.loginPage :global(.field-group input::placeholder) {
+  font-size: 14px;
+}
+
+.loginPage :global(.text-link) {
+  font-size: 12px;
+}
+
+.loginPage :global(.remember-option) {
+  font-size: 12px;
+}
+
+.loginPage :global(.secure-badge) {
+  font-size: 11px;
+}
+
+.loginPage :global(.signin-button) {
+  font-size: 15px;
+}
+
+.loginPage :global(.support-card h3) {
+  font-size: 12px;
+}
+
+.loginPage :global(.support-card p) {
+  font-size: 11px;
+}
+
+.loginPage :global(.form-footer) {
+  font-size: 10px;
+}
+
 @media (max-width: 820px) {
   .loginPage :global(.form-panel) {
     padding-top: 38px;
@@ -12,14 +69,14 @@
 .formMessage {
   margin: 0;
   color: #b42318;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
 .accountPrompt {
   margin: 18px 0 0;
   color: #77727d;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 

@@ -9,7 +9,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  
 }
 
 // ==========================================
@@ -196,34 +196,35 @@ model User {
   id           BigInt     @id @default(autoincrement())
   fullName     String     @db.VarChar(150) @map("full_name")
   email        String     @unique @db.VarChar(255)
-  phone        String?    @db.VarChar(30) 
+  phone        String?    @db.VarChar(30)
   passwordHash String     @db.VarChar(255) @map("password_hash")
   status       UserStatus @default(ACTIVE)
   createdAt    DateTime   @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt    DateTime   @updatedAt @db.Timestamptz(6) @map("updated_at")
 
-  userRoles              UserRole[]
-  batchMemberships       UserBatchMembership[]
-  timetableUploads       TimetableUpload[] @relation("Uploader")
-  lectures               Lecture[] @relation("Lecturer")
-  roomRequests           RoomRequest[] @relation("RoomRequester")
-  roomRequestReviews     RoomRequest[] @relation("RoomReviewer")
-  roomAllocations        RoomAllocation[] @relation("AllocationFinalizer")
-  roomRequestHistory     RoomRequestHistory[] @relation("RoomHistoryActor")
-  resourceRequests       ResourceRequest[] @relation("ResourceRequester")
-  resourceRequestReviews ResourceRequest[] @relation("ResourceReviewer")
-  resourceLoans          ResourceLoan[] @relation("LoanBorrower")
-  loanIssuers            ResourceLoan[] @relation("LoanIssuer")
-  loanReturnHandlers     ResourceLoan[] @relation("LoanReturnHandler")
-  reportedIssues         Issue[] @relation("IssueReporter")
-  issueAssignments       IssueAssignment[] @relation("IssueAssigner")
-  facilityOfficerAssignments IssueAssignment[] @relation("FacilityOfficer")
-  issueUpdates           IssueUpdate[] @relation("IssueUpdateAuthor")
-  notifications          Notification[]
-  activityLogs           ActivityLog[]
-  authSessions           AuthSession[]
-  roleApprovalRequest    RoleApprovalRequest? @relation("ApprovalSubject")
-  reviewedRoleApprovals  RoleApprovalRequest[] @relation("ApprovalReviewer")
+  userRoles                     UserRole[]
+  timetableUploads              TimetableUpload[] @relation("Uploader")
+  lectures                      Lecture[] @relation("Lecturer")
+  roomRequests                  RoomRequest[] @relation("RoomRequester")
+  roomRequestReviews            RoomRequest[] @relation("RoomReviewer")
+  hodRoomRequestReviews         RoomRequest[] @relation("RoomRequestHodReviewer")
+  registrarRoomRequestReviews   RoomRequest[] @relation("RoomRequestRegistrarReviewer")
+  roomAllocations               RoomAllocation[] @relation("AllocationFinalizer")
+  roomRequestHistory            RoomRequestHistory[] @relation("RoomHistoryActor")
+  resourceRequests              ResourceRequest[] @relation("ResourceRequester")
+  resourceRequestReviews        ResourceRequest[] @relation("ResourceReviewer")
+  resourceLoans                 ResourceLoan[] @relation("LoanBorrower")
+  loanIssuers                   ResourceLoan[] @relation("LoanIssuer")
+  loanReturnHandlers            ResourceLoan[] @relation("LoanReturnHandler")
+  reportedIssues                Issue[] @relation("IssueReporter")
+  issueAssignments              IssueAssignment[] @relation("IssueAssigner")
+  facilityOfficerAssignments    IssueAssignment[] @relation("FacilityOfficer")
+  issueUpdates                  IssueUpdate[] @relation("IssueUpdateAuthor")
+  notifications                 Notification[]
+  activityLogs                  ActivityLog[]
+  authSessions                  AuthSession[]
+  roleApprovalRequest           RoleApprovalRequest? @relation("ApprovalSubject")
+  reviewedRoleApprovals         RoleApprovalRequest[] @relation("ApprovalReviewer")
 
   @@index([status])
   @@map("users")
@@ -704,21 +705,21 @@ model Issue {
 // ==========================================
 
 model IssueAssignment {
-  id           BigInt   @id @default(autoincrement())
-  issueId      BigInt   @map("issue_id")
-  facilityOfficerId BigInt @map("issue_manager_id")
-  assignedById BigInt   @map("assigned_by_id")
-  assignedAt   DateTime @default(now()) @db.Timestamptz(6) @map("assigned_at")
-  endedAt      DateTime? @db.Timestamptz(6) @map("ended_at")
-  note         String?  @db.Text
+  id                BigInt    @id @default(autoincrement())
+  issueId           BigInt    @map("issue_id")
+  facilityOfficerId BigInt    @map("issue_manager_id")
+  assignedById      BigInt    @map("assigned_by_id")
+  assignedAt        DateTime  @default(now()) @db.Timestamptz(6) @map("assigned_at")
+  endedAt           DateTime? @db.Timestamptz(6) @map("ended_at")
+  note              String?   @db.Text
 
-  issue        Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  facilityOfficer User @relation("FacilityOfficer", fields: [facilityOfficerId], references: [id], onDelete: Restrict)
-  assigner     User  @relation("IssueAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
-  updates      IssueUpdate[]
+  issue           Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  facilityOfficer User  @relation("FacilityOfficer", fields: [facilityOfficerId], references: [id], onDelete: Restrict)
+  assigner        User  @relation("IssueAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  updates         IssueUpdate[]
 
   @@index([issueId, assignedAt])
-  @@index([issueManagerId, endedAt])
+  @@index([facilityOfficerId, endedAt])
   @@map("issue_assignments")
 }
 
@@ -785,4 +786,48 @@ model ActivityLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("activity_logs")
+}
+
+
+// ==========================================
+// MANUAL ROOM AVAILABILITY
+// ==========================================
+
+model ManualRoomAvailability {
+  id        BigInt                @id @default(autoincrement())
+  roomId    BigInt                @map("room_id")
+  type      ManualAvailabilityType
+  startsAt  DateTime              @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime              @map("ends_at") @db.Timestamptz(6)
+  note      String?               @db.Text
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, startsAt, endsAt])
+  @@map("manual_room_availability")
+}
+
+model EquipmentImage {
+  name      String   @id @db.VarChar(150)
+  mimeType  String   @map("mime_type") @db.VarChar(50)
+  data      Bytes
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("equipment_images")
+}
+
+model TimetableFile {
+  studyYear    Int?     @map("study_year")
+  semester     Int?
+  batch        String?  @db.VarChar(50)
+  id           BigInt   @id @default(autoincrement())
+  title        String   @db.VarChar(150)
+  filename     String   @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  data         Bytes
+  uploadedById BigInt   @map("uploaded_by_id")
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("timetable_files")
 }

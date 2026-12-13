@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import QrScanner from "../../registrar/_components/qr-scanner.js";
 import styles from "./resources.module.css";
 
 const CATEGORIES = [
@@ -75,10 +76,85 @@ export default function StudentResourcesPage() {
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
 
-  // Load real equipment and student requests
-  const loadResources = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  // Equipment return QR scanner states
+  const [scanningReturn, setScanningReturn] = useState(false);
+  const [returnTag, setReturnTag] = useState("");
+  const [returnSubmitting, setReturnSubmitting] = useState(false);
+  const [returnError, setReturnError] = useState("");
+  const [returnNotice, setReturnNotice] = useState("");
+
+  // Handle scanned equipment QR code
+  const handleReturnScan = useCallback((value) => {
+    const tag = typeof value === "string" ? value.trim() : "";
+
+    if (!tag) return;
+
+    setReturnTag(tag);
+    setScanningReturn(false);
+    setReturnError("");
+    setReturnNotice("");
+  }, []);
+
+  // Submit equipment return request
+  const submitReturnRequest = async (event) => {
+    event.preventDefault();
+
+    const tag = returnTag.trim();
+
+    if (!tag) {
+      setReturnError("Please scan or enter an equipment asset tag.");
+      return;
+    }
+
+    setReturnSubmitting(true);
+    setReturnError("");
+    setReturnNotice("");
+
+    try {
+      const response = await fetch("/api/student/resource-return", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ tag }),
+      });
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Unable to submit your return request."
+        );
+      }
+
+      setReturnNotice(data.message);
+      setReturnTag("");
+      setScanningReturn(false);
+
+      // Refresh equipment and requests after submitting.
+      await loadResources({ silent: true });
+    } catch (err) {
+      setReturnError(
+        err.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setReturnSubmitting(false);
+    }
+  };
+
+  // Load real equipment and student requests.
+  // Silent refresh updates the data without showing the loading screen.
+  const loadResources = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
 
     try {
       const response = await fetch("/api/equipment", {
@@ -99,15 +175,47 @@ export default function StudentResourcesPage() {
 
       setEquipment(data.equipment || []);
       setRequests(data.requests || []);
+
+      if (silent) {
+        setError("");
+      }
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      if (!silent) {
+        setError(err.message || "Something went wrong.");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
+  // Initial load and automatic inventory refresh.
   useEffect(() => {
     loadResources();
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadResources({ silent: true });
+      }
+    }, 15000);
+
+    // Refresh immediately when the Student returns to this browser tab.
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        loadResources({ silent: true });
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
   }, [loadResources]);
 
   // Submit borrowing request to backend
@@ -259,7 +367,7 @@ export default function StudentResourcesPage() {
 
         <button
           className={styles.refreshButton}
-          onClick={loadResources}
+          onClick={() => loadResources()}
           disabled={loading}
         >
           <Icon name="refresh" size={17} />
@@ -301,6 +409,119 @@ export default function StudentResourcesPage() {
           <strong>{requests.length}</strong>
           <small>Recent borrowing requests</small>
         </article>
+      </section>
+
+      {/* Student equipment return QR scanner */}
+      <section className={styles.returnSection}>
+        <div className={styles.returnHeading}>
+          <div>
+            <span className={styles.eyebrow}>EQUIPMENT RETURN</span>
+            <h2>Return Borrowed Equipment</h2>
+            <p>
+              Scan the QR sticker attached to your borrowed equipment
+              to request a return.
+            </p>
+          </div>
+
+          <div className={styles.returnIcon}>↩</div>
+        </div>
+
+        {returnNotice && (
+          <div className={styles.returnSuccess} role="status">
+            <Icon name="check" size={18} />
+            <span>{returnNotice}</span>
+          </div>
+        )}
+
+        {returnError && (
+          <p className={styles.returnError} role="alert">
+            {returnError}
+          </p>
+        )}
+
+        <div className={styles.returnScanner}>
+          {scanningReturn ? (
+            <>
+              <p className={styles.scannerInstruction}>
+                Position the equipment QR sticker inside the camera view.
+              </p>
+
+              <QrScanner onScan={handleReturnScan} />
+
+              <button
+                type="button"
+                className={styles.returnSecondary}
+                onClick={() => setScanningReturn(false)}
+              >
+                Stop Camera
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={styles.returnPrimary}
+              onClick={() => {
+                setReturnError("");
+                setReturnNotice("");
+                setScanningReturn(true);
+              }}
+              disabled={returnSubmitting}
+            >
+              Scan Equipment QR
+            </button>
+          )}
+        </div>
+
+        <div className={styles.returnDivider}>
+          <span>OR ENTER ASSET TAG MANUALLY</span>
+        </div>
+
+        <form
+          className={styles.returnForm}
+          onSubmit={submitReturnRequest}
+        >
+          <label htmlFor="returnAssetTag">
+            Equipment Asset Tag
+          </label>
+
+          <input
+            id="returnAssetTag"
+            type="text"
+            placeholder="Example: LAP-001"
+            value={returnTag}
+            onChange={(event) => {
+              setReturnTag(event.target.value);
+              setReturnError("");
+              setReturnNotice("");
+            }}
+            maxLength={100}
+            disabled={returnSubmitting}
+          />
+
+          {returnTag && (
+            <p className={styles.scannedTag}>
+              Scanned equipment: <strong>{returnTag}</strong>
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className={styles.returnPrimary}
+            disabled={returnSubmitting || !returnTag.trim()}
+          >
+            {returnSubmitting
+              ? "Submitting Return Request..."
+              : "Submit Return Request"}
+          </button>
+        </form>
+
+        <div className={styles.returnInformation}>
+          <Icon name="clock" size={18} />
+          <p>
+            Your equipment will remain borrowed until the Registrar
+            physically receives it and confirms the return.
+          </p>
+        </div>
       </section>
 
       {/* Resource catalog */}
@@ -360,7 +581,7 @@ export default function StudentResourcesPage() {
         ) : error ? (
           <div className={styles.message}>
             <p className={styles.error}>{error}</p>
-            <button onClick={loadResources}>Try Again</button>
+            <button onClick={() => loadResources()}>Try Again</button>
           </div>
         ) : filteredEquipment.length === 0 ? (
           <div className={styles.message}>
@@ -400,33 +621,35 @@ export default function StudentResourcesPage() {
                   <h3>{item.name}</h3>
 
                   <div className={styles.availabilitySection}>
-                        <div className={styles.availabilityHeader}>
-                            <span>Available Equipment</span>
-                            <strong>
-                            {item.available} / {item.total}
-                            </strong>
-                        </div>
-
-                        <div className={styles.progressTrack}>
-                            <div
-                            className={styles.progressFill}
-                            style={{
-                                width: `${
-                                item.total > 0
-                                    ? (item.available / item.total) * 100
-                                    : 0
-                                }%`,
-                            }}
-                            />
-                        </div>
-
-                        <span className={styles.availabilityPercent}>
-                            {item.total > 0
-                            ? Math.round((item.available / item.total) * 100)
-                            : 0}
-                            % available
-                        </span>
+                    <div className={styles.availabilityHeader}>
+                      <span>Available Equipment</span>
+                      <strong>
+                        {item.available} / {item.total}
+                      </strong>
                     </div>
+
+                    <div className={styles.progressTrack}>
+                      <div
+                        className={styles.progressFill}
+                        style={{
+                          width: `${
+                            item.total > 0
+                              ? (item.available / item.total) * 100
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+
+                    <span className={styles.availabilityPercent}>
+                      {item.total > 0
+                        ? Math.round(
+                            (item.available / item.total) * 100
+                          )
+                        : 0}
+                      % available
+                    </span>
+                  </div>
 
                   <button
                     className={styles.detailsButton}

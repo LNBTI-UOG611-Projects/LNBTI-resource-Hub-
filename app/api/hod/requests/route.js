@@ -1,14 +1,15 @@
 import { prisma } from "../../../../lib/prisma.js";
 import { HttpError, roleRoute } from "../../../../lib/registrar/api.js";
 import { REQUEST_INCLUDE, toRequest } from "../../../../lib/registrar/format.js";
+import { ALLOCATED, CLOSED, WITH_HOD, WITH_REGISTRAR } from "../../../../lib/registrar/status.js";
 
 export const dynamic = "force-dynamic";
 
 const VIEWS = {
-  pending: ["PENDING"],
-  forwarded: ["APPROVED"],
-  allocated: ["ALLOCATED", "COMPLETED"],
-  closed: ["REJECTED", "CANCELLED"],
+  pending: WITH_HOD,
+  forwarded: WITH_REGISTRAR,
+  allocated: ALLOCATED,
+  closed: CLOSED,
 };
 
 export const GET = roleRoute(["HOD"], async ({ request }) => {

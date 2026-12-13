@@ -62,19 +62,19 @@
 
 .brandName strong {
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .brandName small,
 .sidebarIdentity small {
   color: var(--purple-muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .navLabel {
   margin: 32px 10px 10px;
   color: var(--purple-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -99,7 +99,7 @@
   padding: 0 11px;
   border-radius: 6px;
   color: #eee5f5;
-  font-size: 12px;
+  font-size: 15px;
   text-decoration: none;
   transition: background 150ms ease, color 150ms ease;
 }
@@ -140,7 +140,7 @@
   border-radius: 10px;
   background: var(--coral);
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -174,7 +174,7 @@
   border-radius: 50%;
   background: var(--purple-highlight);
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -184,7 +184,7 @@
 
 .sidebarIdentity strong {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -195,6 +195,7 @@
   border-color: rgba(216, 200, 232, 0.55);
   background: rgba(87, 41, 130, 0.5);
   color: #fff;
+  font-size: 14px;
 }
 
 .sidebarLogout :global(button):hover {
@@ -222,7 +223,7 @@
 .sectionEyebrow {
   margin: 0 0 6px;
   color: var(--purple);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.1em;
 }
@@ -230,14 +231,14 @@
 .welcome h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 30px;
   line-height: 1.3;
 }
 
 .welcome > p:last-child {
   margin: 5px 0 0;
   color: var(--purple-muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .eyebrow {
@@ -277,19 +278,19 @@
   outline: 0;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .search button {
-  min-height: 27px;
-  padding: 0 9px;
+  min-height: 32px;
+  padding: 0 10px;
   border: 0;
   border-radius: 4px;
   background: var(--purple-secondary);
   color: #fff;
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -350,12 +351,12 @@
 .operationsHeader h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 21px;
 }
 
 .today {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .summaryGrid {
@@ -385,7 +386,7 @@
   justify-content: space-between;
   gap: 8px;
   color: #6f6876;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -417,7 +418,7 @@
   display: block;
   margin-top: 4px;
   color: #918a97;
-  font-size: 9px;
+  font-size: 13px;
   line-height: 1.35;
 }
 
@@ -432,7 +433,7 @@
 
 .quickActions > span {
   color: #817d89;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -441,7 +442,7 @@
   align-items: center;
   gap: 5px;
   color: var(--purple);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -471,13 +472,13 @@
 }
 
 .operationsHeader h2 {
-  font-size: 14px;
+  font-size: 19px;
 }
 
 .operationsHeader > div > p:last-child {
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -487,7 +488,7 @@
   border-radius: 12px;
   background: #eee7f4;
   color: var(--purple);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -498,12 +499,21 @@
   scroll-margin-top: 18px;
 }
 
+.unassignedQueue {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 16px 0;
+  border-top: 1px solid #ece8ef;
+  border-bottom: 1px solid #ece8ef;
+}
+
 .issueFilters input,
 .issueFilters select,
 .repairForm select,
 .repairForm textarea,
 .blockDetails textarea {
-  min-height: 36px;
+  min-height: 42px;
   padding: 8px 10px;
   border: 1px solid #e6e1ea;
   border-radius: 5px;
@@ -511,7 +521,7 @@
   background: #fff;
   color: var(--ink);
   font: inherit;
-  font-size: 10px;
+  font-size: 14px;
 }
 
 .issueFilters label:first-child {
@@ -555,7 +565,7 @@
 
 .issueReference {
   color: #8d8494;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
@@ -563,7 +573,7 @@
 .issueTitleBlock h3 {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 17px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -579,13 +589,13 @@
 .priority,
 .status {
   display: inline-flex;
-  min-height: 22px;
+  min-height: 26px;
   align-items: center;
   padding: 0 8px;
   border-radius: 11px;
   background: #f2f0f3;
   color: #625c68;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: capitalize;
 }
@@ -605,7 +615,7 @@
   gap: 6px 16px;
   margin-top: 9px;
   color: #746d7a;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .issueDetails {
@@ -616,14 +626,14 @@
   width: fit-content;
   color: var(--purple);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .issueDescription {
   margin: 9px 0 0;
   color: #5f5866;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -644,7 +654,7 @@
 
 .issueMeta dt {
   color: #8b8390;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -652,7 +662,7 @@
 .issueMeta dd {
   margin: 0;
   color: #4b4552;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -666,7 +676,7 @@
 
 .issueHistory li {
   padding-left: 2px;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -683,7 +693,7 @@
 .issueHistory time {
   margin-top: 3px;
   color: #918a97;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .repairForm {
@@ -701,7 +711,7 @@
   display: grid;
   gap: 5px;
   color: #5f5866;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -718,15 +728,15 @@
 
 .primaryAction,
 .secondaryAction {
-  min-height: 35px;
-  padding: 0 11px;
+  min-height: 40px;
+  padding: 0 12px;
   border: 1px solid var(--purple);
   border-radius: 5px;
   background: var(--purple);
   color: #fff;
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -762,13 +772,13 @@
 }
 
 .completionRecord strong {
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .completionRecord p {
   margin: 4px 0 0;
   color: #4d6e5c;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -777,7 +787,7 @@
 .actionSuccess {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -788,7 +798,7 @@
   margin: 0;
   padding: 25px 12px;
   color: #817d89;
-  font-size: 11px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -829,33 +839,33 @@
   background: #eee7f4;
   color: var(--purple-secondary);
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
 }
 
 .roomMain h3 {
   margin: 0;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .roomMain h3 span {
   color: #8e8694;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 500;
 }
 
 .roomMain p {
   margin: 3px 0 0;
   color: #817d89;
-  font-size: 9px;
+  font-size: 13px;
 }
 
 .roomStatus {
   padding: 5px 7px;
   border-radius: 10px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: capitalize;
 }
@@ -875,7 +885,7 @@
   width: fit-content;
   color: var(--purple);
   cursor: pointer;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -915,13 +925,13 @@
 .notificationCard h3 {
   margin: 3px 0;
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .notificationCard p {
   margin: 0;
   color: #77717d;
-  font-size: 9px;
+  font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -930,7 +940,7 @@
   display: block;
   margin-top: 4px;
   color: #918a97;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .textAction {
@@ -942,7 +952,7 @@
   color: var(--purple);
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -995,7 +1005,7 @@
 .profileSection h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 19px;
 }
 
 .profileSection dl {
@@ -1014,7 +1024,7 @@
 
 .profileSection dt {
   color: #8b8390;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1022,7 +1032,7 @@
 .profileSection dd {
   margin: 0;
   color: #4b4552;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -1033,7 +1043,7 @@
   gap: 12px;
   padding: 18px 2px 2px;
   color: #918a97;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 @media (max-width: 1180px) {
@@ -1071,7 +1081,7 @@
     border-top: 1px solid rgba(255, 255, 255, 0.17);
   }
   .navigationOpen { display: grid; }
-  .navLink { min-height: 39px; padding: 0 10px; font-size: 10px; }
+  .navLink { min-height: 42px; padding: 0 10px; font-size: 14px; }
   .navLinkActive::before { top: 8px; bottom: 8px; left: -13px; width: 3px; }
   .menuToggle {
     display: flex;
@@ -1118,7 +1128,7 @@
 @media (max-width: 480px) {
   .sidebar { padding-right: 13px; padding-left: 13px; }
   .content { padding-right: 14px; padding-left: 14px; }
-  .welcome h1 { font-size: 19px; }
+  .welcome h1 { font-size: 25px; }
   .summaryCard { min-height: 108px; padding: 11px; }
   .summaryValue { font-size: 23px; }
   .operationsPanel { padding: 14px 12px; }

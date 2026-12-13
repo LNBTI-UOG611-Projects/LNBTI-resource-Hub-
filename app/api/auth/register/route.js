@@ -207,7 +207,7 @@ export async function POST(request) {
         phone,
         passwordHash,
         status: "INACTIVE",
-        roleApprovalRequest: {
+        roleApprovalRequests: {
           create: {
             requestedRole: {
               connect: { name: roleName },

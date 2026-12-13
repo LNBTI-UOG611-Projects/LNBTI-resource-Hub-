@@ -2,14 +2,15 @@
 import { useState } from "react";
 import styles from "../../registrar/features.module.css";
 import { Notice } from "../../registrar/_components/ui.js";
+import { statusLabel, WITH_HOD, WITH_REGISTRAR } from "../../registrar/_components/status.js";
 import { hodApi } from "./api.js";
 
 function RequestCard({ request, onDone }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState();
-  const pending = request.status === "PENDING";
-  const open = pending || request.status === "APPROVED";
+  const pending = WITH_HOD.includes(request.status);
+  const open = pending || WITH_REGISTRAR.includes(request.status);
 
   async function send(action) {
     setBusy(true);
@@ -33,7 +34,7 @@ function RequestCard({ request, onDone }) {
           <p className={styles.muted}>{request.date}, {request.startTime}–{request.endTime}</p>
           {request.reviewNote && <p className={styles.muted}>Note: {request.reviewNote}</p>}
         </div>
-        <span className={styles.badge}>{request.status === "APPROVED" ? "WITH REGISTRAR" : request.status}</span>
+        <span className={styles.badge}>{statusLabel(request.status)}</span>
       </div>
 
       {open && (

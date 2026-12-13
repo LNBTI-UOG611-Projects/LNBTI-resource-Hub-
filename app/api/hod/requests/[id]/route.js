@@ -1,13 +1,14 @@
 import { prisma } from "../../../../../lib/prisma.js";
 import { HttpError, parseId, readDecision, roleRoute } from "../../../../../lib/registrar/api.js";
+import { WITH_HOD, WITH_REGISTRAR } from "../../../../../lib/registrar/status.js";
 
 export const dynamic = "force-dynamic";
 
 // The HOD decides before allocation. Allocated bookings belong to the Registrar.
 const ACTIONS = {
-  approve: { from: ["PENDING"], to: "APPROVED", text: "approved by the HOD and sent to the Registrar" },
-  reject: { from: ["PENDING"], to: "REJECTED", text: "rejected by the HOD" },
-  cancel: { from: ["PENDING", "APPROVED"], to: "CANCELLED", text: "cancelled by the HOD" },
+  approve: { from: WITH_HOD, to: "PENDING_REGISTRAR", title: "approved by the HOD", text: "approved by the HOD and sent to the Registrar" },
+  reject: { from: WITH_HOD, to: "REJECTED_HOD", title: "rejected by the HOD", text: "rejected by the HOD" },
+  cancel: { from: [...WITH_HOD, ...WITH_REGISTRAR], to: "CANCELLED", title: "cancelled by the HOD", text: "cancelled by the HOD" },
 };
 
 export const POST = roleRoute(["HOD"], async ({ request, params, userId }) => {
@@ -15,7 +16,7 @@ export const POST = roleRoute(["HOD"], async ({ request, params, userId }) => {
   const { action, note } = await readDecision(request);
   if (!Object.hasOwn(ACTIONS, action)) throw new HttpError(400, "Unknown action.");
   if (action !== "approve" && !note) throw new HttpError(400, "Please give a reason.");
-  const { from, to, text } = ACTIONS[action];
+  const { from, to, title, text } = ACTIONS[action];
 
   return prisma.$transaction(
     async (tx) => {
@@ -30,7 +31,7 @@ export const POST = roleRoute(["HOD"], async ({ request, params, userId }) => {
 
       await tx.roomRequest.update({
         where: { id },
-        data: { status: to, reviewedById: userId, reviewedAt: new Date(), reviewNote: note || null },
+        data: { status: to, hodReviewedById: userId, hodReviewedAt: new Date(), hodReviewNote: note || null },
       });
       await tx.roomRequestHistory.create({
         data: { roomRequestId: id, actorId: userId, oldStatus: current.status, newStatus: to, note: note || null },
@@ -39,7 +40,7 @@ export const POST = roleRoute(["HOD"], async ({ request, params, userId }) => {
         data: {
           userId: current.requesterId,
           type: action === "approve" ? "SUCCESS" : "WARNING",
-          title: `Room request ${to.toLowerCase()}`,
+          title: `Room request ${title}`,
           message: `Your room request "${current.purpose}" was ${text}.${note ? ` Note: ${note}` : ""}`,
         },
       });

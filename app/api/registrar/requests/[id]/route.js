@@ -1,12 +1,13 @@
 import { prisma } from "../../../../../lib/prisma.js";
 import { HttpError, parseId, readDecision, registrarRoute } from "../../../../../lib/registrar/api.js";
+import { WITH_REGISTRAR } from "../../../../../lib/registrar/status.js";
 
 export const dynamic = "force-dynamic";
 
 // action -> request statuses it is allowed from
 const ALLOWED = {
-  allocate: ["APPROVED", "ALLOCATED"], // from ALLOCATED = move to another room
-  reject: ["APPROVED"],
+  allocate: [...WITH_REGISTRAR, "ALLOCATED"], // from ALLOCATED = move to another room
+  reject: WITH_REGISTRAR,
   cancel: ["ALLOCATED"],
 };
 
@@ -26,7 +27,8 @@ export const POST = registrarRoute(async ({ request, params, userId }) => {
         throw new HttpError(409, "This request has already moved on. Refresh the page.");
       }
 
-      const newStatus = { allocate: "ALLOCATED", reject: "REJECTED", cancel: "CANCELLED" }[action];
+      const newStatus = { allocate: "ALLOCATED", reject: "REJECTED_REGISTRAR", cancel: "CANCELLED" }[action];
+      const outcome = { allocate: "allocated", reject: "rejected by the Registrar", cancel: "cancelled by the Registrar" }[action];
       let message;
 
       if (action === "allocate") {
@@ -72,15 +74,17 @@ export const POST = registrarRoute(async ({ request, params, userId }) => {
           where: { roomRequestId: id, status: "CONFIRMED" },
           data: { status: "CANCELLED" },
         });
-        message = `Your room request "${current.purpose}" was ${newStatus.toLowerCase()}: ${note}`;
+        message = `Your room request "${current.purpose}" was ${outcome}: ${note}`;
       }
 
       await tx.roomRequest.update({
         where: { id },
-        // Allocating keeps the HOD's review details; they are still shown in the history.
+        // The Registrar's review is saved in the Registrar columns. The HOD's stays as it was.
         data: {
           status: newStatus,
-          ...(action === "allocate" ? {} : { reviewedById: userId, reviewedAt: new Date(), reviewNote: note }),
+          registrarReviewedById: userId,
+          registrarReviewedAt: new Date(),
+          registrarReviewNote: note || null,
         },
       });
       await tx.roomRequestHistory.create({
@@ -90,7 +94,7 @@ export const POST = registrarRoute(async ({ request, params, userId }) => {
         data: {
           userId: current.requesterId,
           type: action === "allocate" ? "SUCCESS" : "WARNING",
-          title: `Room request ${newStatus.toLowerCase()}`,
+          title: `Room request ${outcome}`,
           message,
         },
       });

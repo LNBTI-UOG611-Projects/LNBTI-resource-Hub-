@@ -1,3 +1,47 @@
+.registerPage :global(.form-heading .eyebrow) {
+  font-size: 11px;
+}
+
+.registerPage :global(.form-heading h2) {
+  font-size: clamp(30px, 3.2vw, 38px);
+}
+
+.registerPage :global(.form-heading p) {
+  font-size: 14px;
+}
+
+.registerPage :global(.field-group label) {
+  font-size: 14px;
+}
+
+.registerPage :global(.field-group input) {
+  font-size: 14px;
+}
+
+.registerPage :global(.field-group input::placeholder) {
+  font-size: 14px;
+}
+
+.registerPage :global(.remember-option) {
+  font-size: 12px;
+}
+
+.registerPage :global(.signin-button) {
+  font-size: 15px;
+}
+
+.registerPage :global(.support-card h3) {
+  font-size: 12px;
+}
+
+.registerPage :global(.support-card p) {
+  font-size: 11px;
+}
+
+.registerPage :global(.form-footer) {
+  font-size: 10px;
+}
+
 .registerPage :global(.form-panel) {
   padding-top: 44px;
   padding-bottom: 20px;
@@ -35,7 +79,7 @@
   background: #fff;
   color: #292532;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .registerPage :global(.field-group select:focus) {
@@ -46,7 +90,7 @@
 .formError,
 .formSuccess {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -61,7 +105,7 @@
 .accountPrompt {
   margin: 20px 0 0;
   color: #77727d;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 

@@ -1,6 +1,7 @@
 import { prisma } from "../../../../lib/prisma.js";
 import { registrarRoute } from "../../../../lib/registrar/api.js";
 import { REQUEST_INCLUDE, todayInColombo, toRequest } from "../../../../lib/registrar/format.js";
+import { WITH_HOD, WITH_REGISTRAR } from "../../../../lib/registrar/status.js";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +24,10 @@ export const GET = registrarRoute(async () => {
     }),
   ]);
 
-  const count = (status) => byStatus.find((row) => row.status === status)?._count._all ?? 0;
+  const count = (statuses) => byStatus.filter((row) => statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
 
   return {
-    stats: { awaiting: count("APPROVED"), withHod: count("PENDING"), today: bookingsToday, equipment },
+    stats: { awaiting: count(WITH_REGISTRAR), withHod: count(WITH_HOD), today: bookingsToday, equipment },
     byStatus: byStatus.map((row) => ({ label: row.status, value: row._count._all })),
     byRoom: rooms.map((room) => ({ label: room.code, value: room._count.allocations })),
     upcoming: upcoming.map(toRequest),

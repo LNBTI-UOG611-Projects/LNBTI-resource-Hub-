@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import styles from "../features.module.css";
+import { statusLabel, WITH_REGISTRAR } from "./status.js";
 import { Notice } from "./ui.js";
 import { api, useApi } from "./useApi.js";
 
@@ -28,7 +29,7 @@ export default function RequestCard({ request, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState();
 
-  const awaiting = request.status === "APPROVED";
+  const awaiting = WITH_REGISTRAR.includes(request.status);
   const allocated = request.status === "ALLOCATED";
 
   async function send(action) {
@@ -61,7 +62,7 @@ export default function RequestCard({ request, onDone }) {
               {open ? "Close" : awaiting ? "Review" : "Change booking"}
             </button>
           )}
-          {!awaiting && !allocated && <span className={styles.badge}>{request.status}</span>}
+          {!awaiting && !allocated && <span className={styles.badge}>{statusLabel(request.status)}</span>}
         </div>
       </div>
 

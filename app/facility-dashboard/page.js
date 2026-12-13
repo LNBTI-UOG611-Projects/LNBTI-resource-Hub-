@@ -27,6 +27,17 @@ const navigation = [
   ["My Profile", "#profile", "profile"],
 ];
 
+const issueDetailsInclude = {
+  building: { select: { name: true } },
+  room: { select: { name: true, code: true } },
+  reporter: { select: { fullName: true, email: true } },
+  updates: {
+    take: 3,
+    orderBy: { createdAt: "desc" },
+    include: { author: { select: { fullName: true } } },
+  },
+};
+
 function Icon({ name, className }) {
   const paths = {
     grid: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
@@ -65,25 +76,20 @@ export default async function FacilityDashboardPage({ searchParams }) {
   const query = typeof params?.q === "string" ? params.q.trim().slice(0, 100) : "";
   const userId = BigInt(user.id);
 
-  const [roomGroups, assignments, rooms, notifications, unreadNotifications] = await Promise.all([
+  const [roomGroups, assignments, unassignedIssueRows, rooms, notifications, unreadNotifications] = await Promise.all([
     prisma.room.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.issueAssignment.findMany({
       where: { facilityOfficerId: userId, endedAt: null },
       orderBy: { assignedAt: "desc" },
-      include: {
-        issue: {
-          include: {
-            building: { select: { name: true } },
-            room: { select: { name: true, code: true } },
-            reporter: { select: { fullName: true, email: true } },
-            updates: {
-              take: 3,
-              orderBy: { createdAt: "desc" },
-              include: { author: { select: { fullName: true } } },
-            },
-          },
-        },
+      include: { issue: { include: issueDetailsInclude } },
+    }),
+    prisma.issue.findMany({
+      where: {
+        status: "OPEN",
+        assignments: { none: { endedAt: null } },
       },
+      orderBy: { createdAt: "desc" },
+      include: issueDetailsInclude,
     }),
     prisma.room.findMany({
       orderBy: [{ building: { name: "asc" } }, { name: "asc" }],
@@ -128,8 +134,8 @@ export default async function FacilityDashboardPage({ searchParams }) {
     ["Completed repairs", completedIssues, "resolved or closed", "#526E9B", "grid"],
     ["Currently blocked rooms", blockedRooms, "temporarily unavailable", "#E85D55", "rooms"],
   ];
-  const assignedIssues = uniqueAssignments.map(({ id, assignedAt, issue }) => ({
-    assignmentId: id.toString(),
+  const toDashboardIssue = (issue, assignment = null, canClaim = false) => ({
+    assignmentId: assignment?.id.toString() ?? `unassigned-${issue.id}`,
     issueId: issue.id.toString(),
     title: issue.title,
     description: issue.description,
@@ -139,7 +145,8 @@ export default async function FacilityDashboardPage({ searchParams }) {
     requester: issue.reporter.fullName,
     requesterEmail: issue.reporter.email,
     createdAt: issue.createdAt.toISOString(),
-    assignedAt: assignedAt.toISOString(),
+    assignedAt: assignment?.assignedAt.toISOString() ?? null,
+    canClaim,
     resolvedAt: issue.resolvedAt?.toISOString() ?? null,
     updates: issue.updates.map((update) => ({
       id: update.id.toString(),
@@ -148,7 +155,11 @@ export default async function FacilityDashboardPage({ searchParams }) {
       createdAt: update.createdAt.toISOString(),
       author: update.author.fullName,
     })),
-  }));
+  });
+  const assignedIssues = uniqueAssignments.map(({ id, assignedAt, issue }) =>
+    toDashboardIssue(issue, { id, assignedAt }),
+  );
+  const unassignedIssues = unassignedIssueRows.map((issue) => toDashboardIssue(issue, null, true));
   const roomList = rooms.map((room) => ({
     id: room.id.toString(),
     buildingId: room.buildingId.toString(),
@@ -233,6 +244,7 @@ export default async function FacilityDashboardPage({ searchParams }) {
 
           <FacilityOperations
             issues={assignedIssues}
+            unassignedIssues={unassignedIssues}
             rooms={roomList}
             notifications={notificationList}
             unreadNotificationCount={unreadNotifications}

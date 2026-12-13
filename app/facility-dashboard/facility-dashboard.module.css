@@ -1,18 +1,23 @@
 .dashboard {
-  --purple: #4b237a;
-  --purple-deep: #351557;
-  --coral: #e85d55;
+  --purple: #48216f;
+  --purple-secondary: #572982;
+  --purple-sidebar: #3d195f;
+  --purple-accent: #704b91;
+  --purple-highlight: #8056a3;
+  --purple-muted: #d8c8e8;
+  --coral: #e92535;
   --ink: #292532;
   --muted: #817d89;
   --line: #ece8ef;
   --surface: #fff;
+  --content-background: #f4f2f6;
   display: grid;
   width: 100%;
   min-height: 100vh;
   grid-template-columns: 252px minmax(0, 1fr);
   overflow-x: clip;
   color: var(--ink);
-  background: #f7f6f9;
+  background: var(--content-background);
   font-family: var(--font-body);
 }
 
@@ -25,7 +30,7 @@
   flex-direction: column;
   padding: 24px 16px 16px;
   color: #fff;
-  background: var(--purple);
+  background: var(--purple-sidebar);
 }
 
 .brand {
@@ -62,13 +67,13 @@
 
 .brandName small,
 .sidebarIdentity small {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--purple-muted);
   font-size: 10px;
 }
 
 .navLabel {
   margin: 32px 10px 10px;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--purple-muted);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -93,15 +98,19 @@
   gap: 11px;
   padding: 0 11px;
   border-radius: 6px;
-  color: rgba(255, 255, 255, 0.78);
+  color: #eee5f5;
   font-size: 12px;
   text-decoration: none;
   transition: background 150ms ease, color 150ms ease;
 }
 
-.navLink:hover,
+.navLink:hover {
+  background: var(--purple-secondary);
+  color: #fff;
+}
+
 .navLinkActive {
-  background: rgba(255, 255, 255, 0.13);
+  background: var(--purple-accent);
   color: #fff;
 }
 
@@ -163,8 +172,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: #f0e9f5;
-  color: var(--purple);
+  background: var(--purple-highlight);
+  color: #fff;
   font-size: 11px;
   font-weight: 800;
 }
@@ -183,9 +192,14 @@
 .sidebarLogout :global(button) {
   width: 100%;
   min-height: 37px;
-  border-color: rgba(255, 255, 255, 0.28);
-  background: transparent;
+  border-color: rgba(216, 200, 232, 0.55);
+  background: rgba(87, 41, 130, 0.5);
   color: #fff;
+}
+
+.sidebarLogout :global(button):hover {
+  border-color: var(--purple-muted);
+  background: var(--purple-accent);
 }
 
 .main {
@@ -199,8 +213,9 @@
   justify-content: space-between;
   gap: 20px;
   padding: 22px clamp(22px, 3.5vw, 48px);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  border-bottom: 1px solid var(--purple-secondary);
+  background: var(--purple);
+  color: #fff;
 }
 
 .eyebrow,
@@ -221,8 +236,12 @@
 
 .welcome > p:last-child {
   margin: 5px 0 0;
-  color: var(--muted);
+  color: var(--purple-muted);
   font-size: 11px;
+}
+
+.eyebrow {
+  color: var(--purple-muted);
 }
 
 .topActions {
@@ -239,7 +258,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 7px 0 10px;
-  border: 1px solid #e6e1ea;
+  border: 1px solid rgba(216, 200, 232, 0.5);
   border-radius: 6px;
   background: #fff;
 }
@@ -248,7 +267,7 @@
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
-  color: #898190;
+  color: var(--purple-accent);
 }
 
 .search input {
@@ -266,12 +285,16 @@
   padding: 0 9px;
   border: 0;
   border-radius: 4px;
-  background: var(--purple);
+  background: var(--purple-secondary);
   color: #fff;
   cursor: pointer;
   font: inherit;
   font-size: 10px;
   font-weight: 700;
+}
+
+.search button:hover {
+  background: var(--purple-highlight);
 }
 
 .notificationButton {
@@ -281,9 +304,16 @@
   height: 38px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #e6e1ea;
+  border: 1px solid rgba(216, 200, 232, 0.5);
   border-radius: 6px;
-  color: var(--purple);
+  background: var(--purple-secondary);
+  color: #fff;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.notificationButton:hover {
+  border-color: var(--purple-muted);
+  background: var(--purple-accent);
 }
 
 .notificationButton svg {
@@ -455,7 +485,7 @@
   flex: 0 0 auto;
   padding: 5px 8px;
   border-radius: 12px;
-  background: #f2edf6;
+  background: #eee7f4;
   color: var(--purple);
   font-size: 9px;
   font-weight: 700;
@@ -565,7 +595,7 @@
 .priorityMEDIUM { background: #fff2dc; color: #8d5b14; }
 .priorityLOW { background: #e7f5ed; color: #24744d; }
 .statusPENDING { background: #fff2dc; color: #8d5b14; }
-.statusINPROGRESS { background: #f0eafa; color: #56377a; }
+.statusINPROGRESS { background: #eee7f4; color: #48216f; }
 .statusRESOLVED,
 .statusCLOSED { background: #e7f5ed; color: #24744d; }
 
@@ -701,8 +731,8 @@
 }
 
 .primaryAction:hover {
-  border-color: var(--purple-deep);
-  background: var(--purple-deep);
+  border-color: var(--purple-sidebar);
+  background: var(--purple-sidebar);
 }
 
 .primaryAction:disabled,
@@ -796,8 +826,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 6px;
-  background: #f1ebf6;
-  color: var(--purple);
+  background: #eee7f4;
+  color: var(--purple-secondary);
   font-family: var(--font-display);
   font-size: 11px;
   font-weight: 800;
@@ -921,6 +951,25 @@
   opacity: 0.6;
 }
 
+.textAction:hover {
+  border-color: var(--purple-accent);
+  background: #f4eff8;
+}
+
+.navLink:focus-visible,
+.menuToggle:focus-visible,
+.search button:focus-visible,
+.notificationButton:focus-visible,
+.quickActions a:focus-visible,
+.issueDetails summary:focus-visible,
+.blockDetails summary:focus-visible,
+.primaryAction:focus-visible,
+.secondaryAction:focus-visible,
+.textAction:focus-visible {
+  outline: 2px solid var(--purple-highlight);
+  outline-offset: 2px;
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -1032,9 +1081,9 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    border: 1px solid rgba(255, 255, 255, 0.32);
+    border: 1px solid rgba(216, 200, 232, 0.65);
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--purple-secondary);
     color: #fff;
     cursor: pointer;
   }

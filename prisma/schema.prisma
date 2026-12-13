@@ -9,7 +9,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  
+  url      = env("DATABASE_URL")
 }
 
 // ==========================================
@@ -787,62 +787,4 @@ model ActivityLog {
   @@index([createdAt])
   @@map("activity_logs")
 }
-
-
-// ==========================================
-// MANUAL ROOM AVAILABILITY
-// ==========================================
-
-model ManualRoomAvailability {
-  id        BigInt                @id @default(autoincrement())
-  roomId    BigInt                @map("room_id")
-  type      ManualAvailabilityType
-  startsAt  DateTime              @map("starts_at") @db.Timestamptz(6)
-  endsAt    DateTime              @map("ends_at") @db.Timestamptz(6)
-  note      String?               @db.Text
-  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
-
-  @@index([roomId, startsAt, endsAt])
-  @@map("manual_room_availability")
-}
-
-model EquipmentImage {
-  name      String   @id @db.VarChar(150)
-  mimeType  String   @map("mime_type") @db.VarChar(50)
-  data      Bytes
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-
-  @@map("equipment_images")
-}
-
-model TimetableFile {
-  studyYear    Int?     @map("study_year")
-  semester     Int?
-  batch        String?  @db.VarChar(50)
-  id           BigInt   @id @default(autoincrement())
-  title        String   @db.VarChar(150)
-  filename     String   @db.VarChar(255)
-  mimeType     String   @map("mime_type") @db.VarChar(100)
-  data         Bytes
-  uploadedById BigInt   @map("uploaded_by_id")
-  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-
-  @@map("timetable_files")
-}
-
-model RoomSchedule {
-  id        BigInt   @id @default(autoincrement())
-  roomId    BigInt   @map("room_id")
-  weekday   Int
-  startTime DateTime @map("start_time") @db.Time(6)
-  endTime   DateTime @map("end_time") @db.Time(6)
-  subject   String   @db.VarChar(150)
-  lecturer  String?  @db.VarChar(150)
-  batch     String?  @db.VarChar(100)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-
-  @@index([roomId, weekday, startTime])
-  @@map("room_schedule")
-}
+>>>>>>>>> Temporary merge branch 2

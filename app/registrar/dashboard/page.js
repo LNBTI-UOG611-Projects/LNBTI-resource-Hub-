@@ -2,19 +2,12 @@
 import { BarElement, CategoryScale, Chart, LinearScale, Tooltip } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import { Notice, PageHeader } from "../_components/ui.js";
+import { statusLabel } from "../_components/status.js";
 import { useApi } from "../_components/useApi.js";
 import styles from "../features.module.css";
 
 Chart.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
-const LABELS = {
-  PENDING: "With HOD",
-  APPROVED: "With Registrar",
-  ALLOCATED: "Allocated",
-  REJECTED: "Rejected",
-  CANCELLED: "Cancelled",
-  COMPLETED: "Completed",
-};
 
 function BarChart({ title, points, color }) {
   return (
@@ -24,7 +17,7 @@ function BarChart({ title, points, color }) {
         <Bar
           aria-label={`${title}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`}
           data={{
-            labels: points.map((p) => LABELS[p.label] ?? p.label),
+            labels: points.map((p) => statusLabel(p.label)),
             datasets: [{ data: points.map((p) => p.value), backgroundColor: color, borderRadius: 5, maxBarThickness: 40 }],
           }}
           options={{

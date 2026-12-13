@@ -1,14 +1,15 @@
 import { prisma } from "../../../../lib/prisma.js";
 import { HttpError, registrarRoute } from "../../../../lib/registrar/api.js";
 import { REQUEST_INCLUDE, toRequest } from "../../../../lib/registrar/format.js";
+import { ALLOCATED, CLOSED, WITH_REGISTRAR } from "../../../../lib/registrar/status.js";
 
 export const dynamic = "force-dynamic";
 
-// APPROVED = the HOD has approved it and it is waiting for the Registrar.
+// PENDING_REGISTRAR = the HOD has approved it and it is waiting for the Registrar.
 const VIEWS = {
-  awaiting: ["APPROVED"],
-  allocated: ["ALLOCATED"],
-  closed: ["REJECTED", "CANCELLED"],
+  awaiting: WITH_REGISTRAR,
+  allocated: ALLOCATED,
+  closed: CLOSED,
 };
 
 export const GET = registrarRoute(async ({ request }) => {

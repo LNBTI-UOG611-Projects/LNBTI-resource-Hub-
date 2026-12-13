@@ -1,5 +1,6 @@
 import { prisma } from "../../../lib/prisma.js";
 import { HttpError, roleRoute } from "../../../lib/registrar/api.js";
+import { getAuthenticatedUser } from "../../../lib/auth/session.js";
 import { REQUEST_INCLUDE, todayInColombo, toRequest } from "../../../lib/registrar/format.js";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,13 @@ export const GET = roleRoute(REQUESTERS, async ({ userId }) => {
   };
 });
 
-/** A new room request starts as PENDING and goes to the HOD. */
+// "normal" becomes STUDENT or LECTURE by who asks. Special rooms go straight to the Registrar.
+const TYPES = ["normal", "EVENT", "SPECIAL"];
+
+/** A new room request goes to the HOD (PENDING_HOD). Special-room requests go to the Registrar (PENDING_REGISTRAR). */
 export const POST = roleRoute(REQUESTERS, async ({ request, userId }) => {
   const body = await request.json().catch(() => null);
+  const kind = TYPES.includes(body?.type) ? body.type : "normal";
   const purpose = typeof body?.purpose === "string" ? body.purpose.trim().slice(0, 500) : "";
   const participants = body?.participants;
   const date = new Date(`${body?.date}T00:00:00Z`);
@@ -45,8 +50,23 @@ export const POST = roleRoute(REQUESTERS, async ({ request, userId }) => {
   const building = await prisma.building.findUnique({ where: { id: BigInt(body.buildingId) } });
   if (!building?.isActive) throw new HttpError(400, "That building is not available.");
 
-  await prisma.roomRequest.create({
-    data: { requesterId: userId, buildingId: building.id, purpose, participants, requestDate: date, startTime, endTime },
+  const user = await getAuthenticatedUser();
+  const requestType = kind === "normal" ? (user.roles.includes("Lecturer") && !user.roles.includes("Student") ? "LECTURE" : "STUDENT") : kind;
+  const status = requestType === "SPECIAL" ? "PENDING_REGISTRAR" : "PENDING_HOD";
+  const reviewers = requestType === "SPECIAL" ? "Registrar" : "HOD";
+
+  await prisma.$transaction(async (tx) => {
+    const created = await tx.roomRequest.create({
+      data: { requesterId: userId, buildingId: building.id, purpose, participants, requestDate: date, startTime, endTime, requestType, status },
+    });
+    await tx.roomRequestHistory.create({ data: { roomRequestId: created.id, actorId: userId, newStatus: status } });
+    const people = await tx.user.findMany({
+      where: { status: "ACTIVE", userRoles: { some: { role: { name: reviewers } } } },
+      select: { id: true },
+    });
+    await tx.notification.createMany({
+      data: people.map(({ id }) => ({ userId: id, title: "New room request", message: `"${purpose}" is waiting for your decision.` })),
+    });
   });
   return { ok: true };
 });

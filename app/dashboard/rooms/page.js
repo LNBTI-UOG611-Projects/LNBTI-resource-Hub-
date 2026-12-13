@@ -3,7 +3,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import styles from "../equipment/equipment.module.css";
 
-const LABELS = { PENDING: "WITH HOD", APPROVED: "WITH REGISTRAR" };
+const LABELS = {
+  PENDING_HOD: "WITH HOD",
+  PENDING: "WITH HOD",
+  PENDING_REGISTRAR: "WITH REGISTRAR",
+  APPROVED: "WITH REGISTRAR",
+  REJECTED_HOD: "REJECTED BY HOD",
+  REJECTED_REGISTRAR: "REJECTED BY REGISTRAR",
+};
 
 async function call(body) {
   const response = await fetch("/api/rooms", {
@@ -38,7 +45,7 @@ export default function RoomRequestPage() {
     try {
       await call({ ...values, participants: Number(values.participants) });
       form.reset();
-      setMessage("Your request was sent to the HOD.");
+      setMessage(values.type === "SPECIAL" ? "Your request was sent to the Registrar." : "Your request was sent to the HOD.");
       load();
     } catch (e) {
       setError(e.message);
@@ -61,6 +68,13 @@ export default function RoomRequestPage() {
           <select name="buildingId" required defaultValue="">
             <option value="" disabled>{data?.buildings.length === 0 ? "No buildings added yet" : "Select a building"}</option>
             {data?.buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </label>
+        <label>Request type
+          <select name="type" defaultValue="normal">
+            <option value="normal">Normal booking (goes to the HOD)</option>
+            <option value="EVENT">Event (goes to the HOD)</option>
+            <option value="SPECIAL">Special room (goes to the Registrar)</option>
           </select>
         </label>
         <label>Date<input name="date" type="date" required /></label>

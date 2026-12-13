@@ -28,9 +28,9 @@ try {
         await tx.room.create({ data: { buildingId: building.id, code, name, capacity } });
       }
       for (const [purpose, participants, offset, from, to, status] of [
-        ["TEST group meeting", 8, 1, "09:00", "11:00", "APPROVED"],
-        ["TEST extra lecture", 70, 2, "13:00", "15:00", "APPROVED"],
-        ["TEST waiting for HOD", 20, 3, "10:00", "12:00", "PENDING"],
+        ["TEST group meeting", 8, 1, "09:00", "11:00", "PENDING_REGISTRAR"],
+        ["TEST extra lecture", 70, 2, "13:00", "15:00", "PENDING_REGISTRAR"],
+        ["TEST waiting for HOD", 20, 3, "10:00", "12:00", "PENDING_HOD"],
       ]) {
         await tx.roomRequest.create({
           data: {
